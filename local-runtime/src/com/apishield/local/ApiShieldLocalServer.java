@@ -19,6 +19,7 @@ public class ApiShieldLocalServer {
     private final SecurityEngine security;
     private final RateLimiterEngine rateLimiter;
     private final String demoApiKey;
+    private final String demoKeyPrefix;
     private HttpServer server;
 
     public ApiShieldLocalServer() {
@@ -29,13 +30,15 @@ public class ApiShieldLocalServer {
             "standard-catalog", Algorithm.TOKEN_BUCKET, 60, 60, 10, 2.0);
         security.createPolicy(
             "checkout-strict", Algorithm.SLIDING_WINDOW, 5, 60, 5, 1.0);
-        this.demoApiKey = security.issueFixedDemoKey(
-            "asp_live_demo_ecommerce_key_2026", "E-Commerce Demo Storefront", catalogPolicy);
+        var demoEntry = security.issueApiKey("E-Commerce Demo Storefront", catalogPolicy, null);
+        this.demoApiKey = demoEntry.getValue();
+        this.demoKeyPrefix = demoEntry.getKey().keyPrefix;
     }
 
     public SecurityEngine getSecurity() { return security; }
     public RateLimiterEngine getRateLimiter() { return rateLimiter; }
     public String getDemoApiKey() { return demoApiKey; }
+    public String getDemoKeyPrefix() { return demoKeyPrefix; }
 
     public int start(int port) throws IOException {
         server = HttpServer.create(new InetSocketAddress(port), 0);
@@ -54,7 +57,7 @@ public class ApiShieldLocalServer {
         String method = ex.getRequestMethod();
 
         if ("/".equals(path) || "/dashboard".equals(path)) {
-            sendHtml(ex, 200, DashboardHtml.html(demoApiKey));
+            sendHtml(ex, 200, DashboardHtml.html(demoApiKey, demoKeyPrefix));
             return;
         }
         if ("/actuator/health".equals(path) || "/health".equals(path)) {
@@ -131,16 +134,31 @@ public class ApiShieldLocalServer {
     }
 
     private void handleAdmin(HttpExchange ex, String path, String method) throws IOException {
+        try {
+            handleAdminUnsafe(ex, path, method);
+        } catch (SecurityEngine.DuplicateException dup) {
+            sendJson(ex, 409, "{\"status\":409,\"error\":\"" + JsonMini.esc(dup.getMessage()) + "\"}");
+        } catch (SecurityEngine.NotFoundException nf) {
+            sendJson(ex, 404, "{\"status\":404,\"error\":\"" + JsonMini.esc(nf.getMessage()) + "\"}");
+        } catch (IllegalArgumentException bad) {
+            sendJson(ex, 400, "{\"status\":400,\"error\":\"" + JsonMini.esc(bad.getMessage()) + "\"}");
+        } catch (Exception err) {
+            sendJson(ex, 500, "{\"status\":500,\"error\":\"Unexpected local runtime error.\"}");
+        }
+    }
+
+    private void handleAdminUnsafe(HttpExchange ex, String path, String method) throws IOException {
         if ("/api/v1/admin/overview".equals(path) && "GET".equals(method)) {
-            long allowed = security.requestLogs.stream().filter(l -> "ALLOW".equals(l.rateDecision())).count();
-            long blocked = security.securityEvents.size();
+            long allowed = security.totalAllowed.get();
+            long blocked = security.totalBlocked.get();
             long activeKeys = security.apiKeys.stream().filter(k -> "ACTIVE".equals(k.status)).count();
+            long activePolicies = security.policies.stream().filter(p -> p.active).count();
             String json = "{"
                 + "\"totalRequests\":" + (allowed + blocked) + ","
                 + "\"allowedRequests\":" + allowed + ","
                 + "\"blockedRequests\":" + blocked + ","
                 + "\"activeApiKeys\":" + activeKeys + ","
-                + "\"activePolicies\":" + security.policies.size() + ","
+                + "\"activePolicies\":" + activePolicies + ","
                 + "\"recentEvents\":" + eventsJson() + ","
                 + "\"recentLogs\":" + logsJson()
                 + "}";
@@ -160,13 +178,20 @@ public class ApiShieldLocalServer {
             }
             if ("POST".equals(method)) {
                 Map<String, String> m = JsonMini.parseFlatObject(readBody(ex));
+                String algoRaw = m.getOrDefault("algorithm", "TOKEN_BUCKET").trim().toUpperCase();
+                Algorithm algo;
+                try {
+                    algo = Algorithm.valueOf(algoRaw);
+                } catch (IllegalArgumentException exAlgo) {
+                    throw new IllegalArgumentException("Unsupported algorithm. Use TOKEN_BUCKET or SLIDING_WINDOW.");
+                }
                 Policy p = security.createPolicy(
-                    m.getOrDefault("policyName", "custom-policy"),
-                    Algorithm.valueOf(m.getOrDefault("algorithm", "TOKEN_BUCKET")),
-                    Integer.parseInt(m.getOrDefault("maxRequests", "20")),
-                    Integer.parseInt(m.getOrDefault("windowSeconds", "60")),
-                    Integer.parseInt(m.getOrDefault("burstCapacity", "10")),
-                    Double.parseDouble(m.getOrDefault("refillRate", "2"))
+                    m.getOrDefault("policyName", ""),
+                    algo,
+                    parsePositiveInt(m.get("maxRequests"), "maxRequests"),
+                    parsePositiveInt(m.get("windowSeconds"), "windowSeconds"),
+                    parsePositiveInt(m.get("burstCapacity"), "burstCapacity"),
+                    parsePositiveDouble(m.get("refillRate"), "refillRate")
                 );
                 sendJson(ex, 201, "{\"policyId\":\"" + p.policyId + "\",\"policyName\":\"" + JsonMini.esc(p.policyName) + "\"}");
                 return;
@@ -185,18 +210,24 @@ public class ApiShieldLocalServer {
             if ("POST".equals(method)) {
                 Map<String, String> m = JsonMini.parseFlatObject(readBody(ex));
                 String pid = m.get("policyId");
+                if (pid == null || pid.isBlank()) {
+                    throw new IllegalArgumentException("policyId is required.");
+                }
                 Policy target = security.policies.stream()
-                    .filter(p -> p.policyId.equals(pid)).findFirst()
-                    .orElse(security.policies.get(0));
-                var issued = security.issueApiKey(m.getOrDefault("clientName", "Client"), target, null);
+                    .filter(p -> p.policyId.equals(pid.trim())).findFirst()
+                    .orElseThrow(() -> new SecurityEngine.NotFoundException("Rate-limit policy not found: " + pid));
+                var issued = security.issueApiKey(m.getOrDefault("clientName", ""), target, null);
                 sendJson(ex, 201, "{\"keyId\":\"" + issued.getKey().keyId
+                    + "\",\"keyPrefix\":\"" + JsonMini.esc(issued.getKey().keyPrefix)
                     + "\",\"rawApiKey\":\"" + issued.getValue() + "\"}");
                 return;
             }
         }
         if (path.startsWith("/api/v1/admin/keys/") && "DELETE".equals(method)) {
-            String keyId = path.substring("/api/v1/admin/keys/".length());
-            security.revokeApiKey(keyId);
+            String keyId = path.substring("/api/v1/admin/keys/".length()).trim();
+            if (!security.revokeApiKey(keyId)) {
+                throw new SecurityEngine.NotFoundException("API key not found: " + keyId);
+            }
             ex.sendResponseHeaders(204, -1);
             ex.close();
             return;
@@ -213,16 +244,19 @@ public class ApiShieldLocalServer {
             if ("POST".equals(method)) {
                 Map<String, String> m = JsonMini.parseFlatObject(readBody(ex));
                 IpRule r = security.addIpRule(
-                    m.getOrDefault("cidrOrIp", "0.0.0.0"),
+                    m.getOrDefault("cidrOrIp", ""),
                     m.getOrDefault("ruleType", "BLOCK"),
                     m.getOrDefault("reason", ""), null);
-                sendJson(ex, 201, "{\"ruleId\":\"" + r.ruleId + "\"}");
+                sendJson(ex, 201, "{\"ruleId\":\"" + r.ruleId + "\",\"cidrOrIp\":\"" + JsonMini.esc(r.cidrOrIp)
+                    + "\",\"ruleType\":\"" + r.ruleType + "\"}");
                 return;
             }
         }
         if (path.startsWith("/api/v1/admin/ip-rules/") && "DELETE".equals(method)) {
-            String id = path.substring("/api/v1/admin/ip-rules/".length());
-            security.deleteIpRule(id);
+            String id = path.substring("/api/v1/admin/ip-rules/".length()).trim();
+            if (!security.deleteIpRule(id)) {
+                throw new SecurityEngine.NotFoundException("IP rule not found: " + id);
+            }
             ex.sendResponseHeaders(204, -1);
             ex.close();
             return;
@@ -234,7 +268,29 @@ public class ApiShieldLocalServer {
             sendJson(ex, 200, "{\"reset\":true}");
             return;
         }
-        sendJson(ex, 404, "{\"error\":\"Unknown admin endpoint\"}");
+        sendJson(ex, 404, "{\"status\":404,\"error\":\"Unknown admin endpoint\"}");
+    }
+
+    private static int parsePositiveInt(String val, String field) {
+        if (val == null || val.isBlank()) {
+            throw new IllegalArgumentException(field + " is required.");
+        }
+        try {
+            return Integer.parseInt(val.trim());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(field + " must be a whole number.");
+        }
+    }
+
+    private static double parsePositiveDouble(String val, String field) {
+        if (val == null || val.isBlank()) {
+            throw new IllegalArgumentException(field + " is required.");
+        }
+        try {
+            return Double.parseDouble(val.trim());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(field + " must be numeric.");
+        }
     }
 
     private String eventsJson() {
@@ -294,7 +350,7 @@ public class ApiShieldLocalServer {
         System.out.println("=============================================================");
         System.out.println("API Shield Pro Local Runtime running on http://localhost:" + boundPort);
         System.out.println("Web Dashboard : http://localhost:" + boundPort + "/");
-        System.out.println("Demo API Key  : " + app.getDemoApiKey());
+        System.out.println("Demo Key Prefix : " + app.getDemoKeyPrefix() + "... (SHA-256 hashed)");
         System.out.println("Test Endpoint : GET http://localhost:" + boundPort + "/api/products");
         System.out.println("=============================================================");
         Thread.currentThread().join();

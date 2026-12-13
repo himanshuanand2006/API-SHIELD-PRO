@@ -95,7 +95,7 @@ public class LocalTestSuite {
         HttpClient http = HttpClient.newHttpClient();
 
         try {
-            // 1. Dashboard & Health
+            // 1. Dashboard & Health (verify demo prefix shown without raw key in visible text)
             HttpResponse<String> health = http.send(
                 HttpRequest.newBuilder(URI.create(base + "/health")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -106,16 +106,18 @@ public class LocalTestSuite {
                 HttpResponse.BodyHandlers.ofString());
             checkEq(200, dash.statusCode(), "Dashboard HTML returns 200");
             check(dash.body().contains("API Shield Pro"), "Dashboard renders title");
+            check(dash.body().contains(srv.getDemoKeyPrefix() + "..."), "Sidebar renders demo prefix");
             check(dash.body().contains("lines.join('\\n')"), "Dashboard JS uses valid escaped newline literals");
+            check(dash.body().contains("loadNewKeyIntoTester"), "Dashboard supports testing issued keys");
 
-            // 2. Missing key -> 401
+            // 2. Missing & Invalid keys -> 401
             HttpResponse<String> unauth = http.send(
                 HttpRequest.newBuilder(URI.create(base + "/api/products"))
                     .header("X-Forwarded-For", "192.0.2.10").GET().build(),
                 HttpResponse.BodyHandlers.ofString());
             checkEq(401, unauth.statusCode(), "Missing key returns 401");
 
-            // 3. Valid key -> 200 OK x10 burst, then 429 on 11th
+            // 3. Valid startup demo key -> 200 OK x10 burst, then 429 on 11th + reset recovery
             String key = srv.getDemoApiKey();
             for (int i = 0; i < 10; i++) {
                 HttpResponse<String> ok = http.send(
@@ -133,7 +135,97 @@ public class LocalTestSuite {
             checkEq(429, throttled.statusCode(), "11th rapid req throttled with 429");
             check(throttled.headers().firstValue("Retry-After").isPresent(), "429 includes Retry-After");
 
-            // 4. Add IP Block rule via Control Plane -> 403
+            // Reset demo clears rate-limit buckets -> 200 again
+            HttpResponse<String> resetRes = http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/reset-demo"))
+                    .POST(HttpRequest.BodyPublishers.noBody()).build(),
+                HttpResponse.BodyHandlers.ofString());
+            checkEq(200, resetRes.statusCode(), "Reset demo returns 200");
+            HttpResponse<String> recovered = http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/orders"))
+                    .header("X-API-Key", key)
+                    .header("X-Forwarded-For", "192.0.2.20").GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+            checkEq(200, recovered.statusCode(), "Recovered request allowed after reset-demo");
+
+            // 4. Policy validation + SLIDING_WINDOW creation & enforcement
+            HttpResponse<String> dupPol = http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/policies"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"policyName\":\"standard-catalog\",\"algorithm\":\"TOKEN_BUCKET\",\"maxRequests\":10,\"windowSeconds\":60,\"burstCapacity\":10,\"refillRate\":2}"))
+                    .build(),
+                HttpResponse.BodyHandlers.ofString());
+            checkEq(409, dupPol.statusCode(), "Duplicate policy returns 409");
+
+            HttpResponse<String> badPol = http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/policies"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"policyName\":\"\",\"algorithm\":\"TOKEN_BUCKET\",\"maxRequests\":0,\"windowSeconds\":60,\"burstCapacity\":10,\"refillRate\":2}"))
+                    .build(),
+                HttpResponse.BodyHandlers.ofString());
+            checkEq(400, badPol.statusCode(), "Invalid policy returns 400");
+
+            HttpResponse<String> swPolRes = http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/policies"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"policyName\":\"strict-local-sw\",\"algorithm\":\"SLIDING_WINDOW\",\"maxRequests\":2,\"windowSeconds\":60,\"burstCapacity\":2,\"refillRate\":1}"))
+                    .build(),
+                HttpResponse.BodyHandlers.ofString());
+            checkEq(201, swPolRes.statusCode(), "Sliding window policy created");
+            String swPolicyId = JsonMini.parseFlatObject(swPolRes.body()).get("policyId");
+
+            // 5. Issue new API key against strict policy, authenticate, hit 429, then revoke -> 401
+            HttpResponse<String> issueRes = http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/keys"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"clientName\":\"Checkout Test App\",\"policyId\":\"" + swPolicyId + "\"}"))
+                    .build(),
+                HttpResponse.BodyHandlers.ofString());
+            checkEq(201, issueRes.statusCode(), "New API key issued");
+            var issuedMap = JsonMini.parseFlatObject(issueRes.body());
+            String issuedId = issuedMap.get("keyId");
+            String issuedRaw = issuedMap.get("rawApiKey");
+            check(issuedRaw != null && issuedRaw.startsWith("asp_live_"), "Issued key has valid prefix");
+
+            checkEq(200, http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/payments"))
+                    .header("X-API-Key", issuedRaw)
+                    .header("X-Forwarded-For", "192.0.2.30").GET().build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode(), "Issued key req 1 -> 200");
+            checkEq(200, http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/payments"))
+                    .header("X-API-Key", issuedRaw)
+                    .header("X-Forwarded-For", "192.0.2.30").GET().build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode(), "Issued key req 2 -> 200");
+            checkEq(429, http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/payments"))
+                    .header("X-API-Key", issuedRaw)
+                    .header("X-Forwarded-For", "192.0.2.30").GET().build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode(), "Issued key req 3 -> 429");
+
+            HttpResponse<String> revokeRes = http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/keys/" + issuedId)).DELETE().build(),
+                HttpResponse.BodyHandlers.ofString());
+            checkEq(204, revokeRes.statusCode(), "Revoking issued key returns 204");
+            checkEq(401, http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/products"))
+                    .header("X-API-Key", issuedRaw)
+                    .header("X-Forwarded-For", "192.0.2.30").GET().build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode(), "Revoked key immediately returns 401");
+
+            // 6. IP Block + Allow precedence + Bad CIDR rejection + Delete
+            checkEq(400, http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/ip-rules"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"cidrOrIp\":\"999.999.1.1/40\",\"ruleType\":\"BLOCK\"}"))
+                    .build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode(), "Invalid CIDR rejected with 400");
+
             HttpResponse<String> addIp = http.send(
                 HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/ip-rules"))
                     .header("Content-Type", "application/json")
@@ -141,22 +233,53 @@ public class LocalTestSuite {
                         "{\"cidrOrIp\":\"198.51.100.0/24\",\"ruleType\":\"BLOCK\",\"reason\":\"Test\"}"))
                     .build(),
                 HttpResponse.BodyHandlers.ofString());
-            checkEq(201, addIp.statusCode(), "Admin IP rule created");
+            checkEq(201, addIp.statusCode(), "Admin IP block rule created");
+            String blockRuleId = JsonMini.parseFlatObject(addIp.body()).get("ruleId");
 
-            HttpResponse<String> forbidden = http.send(
+            HttpResponse<String> allowIp = http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/ip-rules"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"cidrOrIp\":\"198.51.100.10\",\"ruleType\":\"ALLOW\",\"reason\":\"Trusted IP\"}"))
+                    .build(),
+                HttpResponse.BodyHandlers.ofString());
+            checkEq(201, allowIp.statusCode(), "Admin IP allow rule created");
+            String allowRuleId = JsonMini.parseFlatObject(allowIp.body()).get("ruleId");
+
+            checkEq(403, http.send(
                 HttpRequest.newBuilder(URI.create(base + "/api/products"))
                     .header("X-API-Key", key)
                     .header("X-Forwarded-For", "198.51.100.42").GET().build(),
-                HttpResponse.BodyHandlers.ofString());
-            checkEq(403, forbidden.statusCode(), "Blocked CIDR returns 403");
+                HttpResponse.BodyHandlers.ofString()).statusCode(), "Blocked CIDR returns 403");
 
-            // 5. Overview metrics reflect events
+            checkEq(200, http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/products"))
+                    .header("X-API-Key", key)
+                    .header("X-Forwarded-For", "198.51.100.10").GET().build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode(), "Allowlisted IP overrides block CIDR with 200");
+
+            checkEq(204, http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/ip-rules/" + blockRuleId)).DELETE().build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode(), "Delete block rule returns 204");
+            checkEq(204, http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/ip-rules/" + allowRuleId)).DELETE().build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode(), "Delete allow rule returns 204");
+
+            // 7. Overview telemetry & audit logs reflect exact counts and events
             HttpResponse<String> ov = http.send(
                 HttpRequest.newBuilder(URI.create(base + "/api/v1/admin/overview")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
             checkEq(200, ov.statusCode(), "Overview API returns 200");
             check(ov.body().contains("RATE_LIMIT_EXCEEDED"), "Overview records 429 event");
             check(ov.body().contains("IP_BLOCKED"), "Overview records 403 event");
+            check(ov.body().contains("INVALID_API_KEY"), "Overview records 401 event");
+            var ovMap = JsonMini.parseFlatObject(ov.body());
+            long tot = Long.parseLong(ovMap.get("totalRequests"));
+            long all = Long.parseLong(ovMap.get("allowedRequests"));
+            long blk = Long.parseLong(ovMap.get("blockedRequests"));
+            checkEq(tot, all + blk, "Telemetry total equals allowed + blocked");
+            checkEq(14L, all, "Exact allowed count (10+1+2+1)");
+            checkEq(5L, blk, "Exact blocked count (401+429+429+401+403)");
         } finally {
             srv.stop();
         }

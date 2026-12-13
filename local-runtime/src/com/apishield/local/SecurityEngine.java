@@ -30,8 +30,19 @@ public class SecurityEngine {
     public final Deque<SecurityEvent> securityEvents = new ConcurrentLinkedDeque<>();
     public final Deque<RequestLogEntry> requestLogs = new ConcurrentLinkedDeque<>();
 
+    public final AtomicLong totalAllowed = new AtomicLong(0);
+    public final AtomicLong totalBlocked = new AtomicLong(0);
+
     private final AtomicLong eventIdSeq = new AtomicLong(1);
     private final AtomicLong logIdSeq = new AtomicLong(1);
+
+    public static class DuplicateException extends IllegalStateException {
+        public DuplicateException(String message) { super(message); }
+    }
+
+    public static class NotFoundException extends IllegalStateException {
+        public NotFoundException(String message) { super(message); }
+    }
 
     private static class AuthFailureTracker {
         final AtomicInteger count = new AtomicInteger(0);
@@ -45,7 +56,21 @@ public class SecurityEngine {
 
     public Policy createPolicy(String name, Algorithm algorithm, int maxRequests,
                                int windowSeconds, int burstCapacity, double refillRate) {
-        Policy p = new Policy(name, algorithm, maxRequests, windowSeconds, burstCapacity, refillRate);
+        String cleanName = name == null ? "" : name.trim();
+        if (cleanName.isEmpty()) {
+            throw new IllegalArgumentException("Policy name must not be blank.");
+        }
+        if (algorithm == null) {
+            throw new IllegalArgumentException("Algorithm must be TOKEN_BUCKET or SLIDING_WINDOW.");
+        }
+        if (maxRequests <= 0 || windowSeconds <= 0 || burstCapacity <= 0 || refillRate <= 0) {
+            throw new IllegalArgumentException("Rate-limit thresholds and refill rate must be positive.");
+        }
+        boolean exists = policies.stream().anyMatch(p -> p.policyName.equalsIgnoreCase(cleanName));
+        if (exists) {
+            throw new DuplicateException("Rate-limit policy '" + cleanName + "' already exists.");
+        }
+        Policy p = new Policy(cleanName, algorithm, maxRequests, windowSeconds, burstCapacity, refillRate);
         policies.add(p);
         return p;
     }
@@ -60,12 +85,19 @@ public class SecurityEngine {
     }
 
     public Map.Entry<ApiKeyRecord, String> issueApiKey(String clientName, Policy policy, Instant expiresAt) {
+        String cleanClient = clientName == null ? "" : clientName.trim();
+        if (cleanClient.isEmpty()) {
+            throw new IllegalArgumentException("Client name must not be blank.");
+        }
+        if (policy == null) {
+            throw new NotFoundException("Rate-limit policy not found.");
+        }
         byte[] buf = new byte[24];
         RANDOM.nextBytes(buf);
         String raw = "asp_live_" + Base64.getUrlEncoder().withoutPadding().encodeToString(buf);
         String hash = sha256Hex(raw);
         String prefix = raw.substring(0, 14);
-        ApiKeyRecord rec = new ApiKeyRecord(prefix, hash, clientName, policy, expiresAt);
+        ApiKeyRecord rec = new ApiKeyRecord(prefix, hash, cleanClient, policy, expiresAt);
         apiKeys.add(rec);
         keyByHash.put(hash, rec);
         return Map.entry(rec, raw);
@@ -82,9 +114,44 @@ public class SecurityEngine {
     }
 
     public IpRule addIpRule(String cidrOrIp, String ruleType, String reason, Instant expiresAt) {
-        IpRule r = new IpRule(cidrOrIp.trim(), ruleType, reason, expiresAt);
+        String cleanCidr = validateCidrOrIp(cidrOrIp);
+        String normalizedType = ruleType == null ? "" : ruleType.trim().toUpperCase();
+        if (!"ALLOW".equals(normalizedType) && !"BLOCK".equals(normalizedType)) {
+            throw new IllegalArgumentException("Rule type must be ALLOW or BLOCK.");
+        }
+        IpRule r = new IpRule(cleanCidr, normalizedType, reason == null ? "" : reason.trim(), expiresAt);
         ipRules.add(r);
         return r;
+    }
+
+    public static String validateCidrOrIp(String cidrOrIp) {
+        String clean = cidrOrIp == null ? "" : cidrOrIp.trim();
+        if (clean.isEmpty()) {
+            throw new IllegalArgumentException("IP address or CIDR range must not be blank.");
+        }
+        String[] parts = clean.split("/", -1);
+        if (parts.length > 2) {
+            throw new IllegalArgumentException("Invalid IP or CIDR notation.");
+        }
+        String host = parts[0].trim();
+        if (host.isEmpty()) {
+            throw new IllegalArgumentException("Invalid IP address.");
+        }
+        try {
+            InetAddress addr = InetAddress.getByName(host);
+            if (parts.length == 2) {
+                int prefix = Integer.parseInt(parts[1].trim());
+                int maxPrefix = addr.getAddress().length * 8;
+                if (prefix < 0 || prefix > maxPrefix) {
+                    throw new IllegalArgumentException("CIDR prefix must be between 0 and " + maxPrefix + ".");
+                }
+            }
+            return clean;
+        } catch (IllegalArgumentException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Invalid IP address or CIDR notation.");
+        }
     }
 
     public boolean deleteIpRule(String ruleId) {
@@ -147,6 +214,11 @@ public class SecurityEngine {
 
     public void recordRequestLog(String clientIp, String method, String path,
                                  int statusCode, long latencyMs, String decision) {
+        if ("ALLOW".equalsIgnoreCase(decision)) {
+            totalAllowed.incrementAndGet();
+        } else {
+            totalBlocked.incrementAndGet();
+        }
         requestLogs.addFirst(new RequestLogEntry(
             logIdSeq.getAndIncrement(), clientIp, method, path,
             statusCode, latencyMs, decision, Instant.now().toString()
@@ -173,6 +245,7 @@ public class SecurityEngine {
             byte[] net = InetAddress.getByName(parts[0].trim()).getAddress();
             if (target.length != net.length) return false;
             int prefix = Integer.parseInt(parts[1].trim());
+            if (prefix < 0 || prefix > target.length * 8) return false;
             int full = prefix / 8;
             int rem = prefix % 8;
             for (int i = 0; i < full; i++) {
