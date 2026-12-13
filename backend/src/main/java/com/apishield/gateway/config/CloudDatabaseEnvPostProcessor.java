@@ -11,9 +11,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Normalizes Vercel Marketplace database/Redis environment variables (DATABASE_URL, REDIS_URL, KV_URL)
- * into Spring Boot properties when explicit SPRING_DATASOURCE_URL or SPRING_DATA_REDIS_URL are absent.
- * Existing Docker Compose and local configurations remain unchanged.
+ * Normalizes Vercel Marketplace database/Redis environment variables (DATABASE_URL,
+ * DATABASE_URL_UNPOOLED, REDIS_URL, KV_URL) into Spring Boot properties when explicit
+ * SPRING_DATASOURCE_URL or SPRING_DATA_REDIS_* variables are absent.
  */
 public class CloudDatabaseEnvPostProcessor implements EnvironmentPostProcessor {
 
@@ -27,7 +27,37 @@ public class CloudDatabaseEnvPostProcessor implements EnvironmentPostProcessor {
             environment.getProperty("POSTGRES_URL")
         );
         if (isBlank(explicitJdbc) && !isBlank(databaseUrl) && !databaseUrl.startsWith("jdbc:")) {
-            applyPostgresUrl(databaseUrl.trim(), environment, overrides);
+            JdbcInfo mainDb = parsePostgresUrl(databaseUrl.trim());
+            if (mainDb != null) {
+                String jdbcUrl = mainDb.jdbcUrl();
+                if (jdbcUrl.contains("-pooler.") && !jdbcUrl.contains("prepareThreshold=")) {
+                    jdbcUrl += (jdbcUrl.contains("?") ? "&" : "?") + "prepareThreshold=0";
+                }
+                overrides.put("spring.datasource.url", jdbcUrl);
+                if (isBlank(environment.getProperty("SPRING_DATASOURCE_USERNAME")) && !isBlank(mainDb.username())) {
+                    overrides.put("spring.datasource.username", mainDb.username());
+                }
+                if (isBlank(environment.getProperty("SPRING_DATASOURCE_PASSWORD")) && !isBlank(mainDb.password())) {
+                    overrides.put("spring.datasource.password", mainDb.password());
+                }
+            }
+        }
+
+        String unpooledUrl = firstNonBlank(
+            environment.getProperty("DATABASE_URL_UNPOOLED"),
+            environment.getProperty("POSTGRES_URL_NON_POOLING")
+        );
+        if (isBlank(environment.getProperty("SPRING_FLYWAY_URL")) && !isBlank(unpooledUrl) && !unpooledUrl.startsWith("jdbc:")) {
+            JdbcInfo flywayDb = parsePostgresUrl(unpooledUrl.trim());
+            if (flywayDb != null) {
+                overrides.put("spring.flyway.url", flywayDb.jdbcUrl());
+                if (!isBlank(flywayDb.username())) {
+                    overrides.put("spring.flyway.user", flywayDb.username());
+                }
+                if (!isBlank(flywayDb.password())) {
+                    overrides.put("spring.flyway.password", flywayDb.password());
+                }
+            }
         }
 
         String explicitRedisUrl = environment.getProperty("SPRING_DATA_REDIS_URL");
@@ -49,16 +79,16 @@ public class CloudDatabaseEnvPostProcessor implements EnvironmentPostProcessor {
         }
     }
 
-    private void applyPostgresUrl(String rawUrl, ConfigurableEnvironment env, Map<String, Object> overrides) {
+    private JdbcInfo parsePostgresUrl(String rawUrl) {
         try {
             URI uri = URI.create(rawUrl);
             String scheme = uri.getScheme();
             if (scheme == null || (!scheme.equals("postgres") && !scheme.equals("postgresql"))) {
-                return;
+                return null;
             }
             String host = uri.getHost();
             if (isBlank(host)) {
-                return;
+                return null;
             }
             int port = uri.getPort();
             String path = uri.getPath() != null ? uri.getPath() : "";
@@ -71,22 +101,24 @@ public class CloudDatabaseEnvPostProcessor implements EnvironmentPostProcessor {
             if (!isBlank(query)) {
                 jdbc.append('?').append(query);
             }
-            overrides.put("spring.datasource.url", jdbc.toString());
 
+            String user = null;
+            String pass = null;
             String userInfo = uri.getRawUserInfo();
             if (!isBlank(userInfo)) {
                 int colon = userInfo.indexOf(':');
-                String user = colon >= 0 ? userInfo.substring(0, colon) : userInfo;
-                String pass = colon >= 0 ? userInfo.substring(colon + 1) : "";
-                if (isBlank(env.getProperty("SPRING_DATASOURCE_USERNAME")) && !user.isEmpty()) {
-                    overrides.put("spring.datasource.username", URLDecoder.decode(user, StandardCharsets.UTF_8));
+                String rawUser = colon >= 0 ? userInfo.substring(0, colon) : userInfo;
+                String rawPass = colon >= 0 ? userInfo.substring(colon + 1) : "";
+                if (!rawUser.isEmpty()) {
+                    user = URLDecoder.decode(rawUser, StandardCharsets.UTF_8);
                 }
-                if (isBlank(env.getProperty("SPRING_DATASOURCE_PASSWORD")) && !pass.isEmpty()) {
-                    overrides.put("spring.datasource.password", URLDecoder.decode(pass, StandardCharsets.UTF_8));
+                if (!rawPass.isEmpty()) {
+                    pass = URLDecoder.decode(rawPass, StandardCharsets.UTF_8);
                 }
             }
+            return new JdbcInfo(jdbc.toString(), user, pass);
         } catch (IllegalArgumentException ignored) {
-            // Invalid URI falls back cleanly to standard Spring datasource configuration
+            return null;
         }
     }
 
@@ -99,4 +131,6 @@ public class CloudDatabaseEnvPostProcessor implements EnvironmentPostProcessor {
     private static boolean isBlank(String val) {
         return val == null || val.isBlank();
     }
+
+    private record JdbcInfo(String jdbcUrl, String username, String password) {}
 }

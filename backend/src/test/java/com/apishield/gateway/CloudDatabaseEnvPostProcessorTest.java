@@ -16,15 +16,20 @@ class CloudDatabaseEnvPostProcessorTest {
     void convertsVercelNeonAndUpstashUrlsWhenSpringVarsAreUnset() {
         MockEnvironment env = new MockEnvironment();
         env.getPropertySources().addFirst(new MapPropertySource("cloudTest", Map.of(
-            "DATABASE_URL", "postgresql://neon_user:p%40ssword123@ep-demo.aws.neon.tech/neondb?sslmode=require",
+            "DATABASE_URL", "postgresql://neon_user:p%40ssword123@ep-demo-pooler.aws.neon.tech/neondb?sslmode=require",
+            "DATABASE_URL_UNPOOLED", "postgresql://neon_user:p%40ssword123@ep-demo.aws.neon.tech/neondb?sslmode=require",
             "REDIS_URL", "rediss://default:secret_redis@demo.upstash.io:6379"
         )));
 
         new CloudDatabaseEnvPostProcessor().postProcessEnvironment(env, new SpringApplication());
 
         assertEquals(
-            "jdbc:postgresql://ep-demo.aws.neon.tech/neondb?sslmode=require",
+            "jdbc:postgresql://ep-demo-pooler.aws.neon.tech/neondb?sslmode=require&prepareThreshold=0",
             env.getProperty("spring.datasource.url")
+        );
+        assertEquals(
+            "jdbc:postgresql://ep-demo.aws.neon.tech/neondb?sslmode=require",
+            env.getProperty("spring.flyway.url")
         );
         assertEquals("neon_user", env.getProperty("spring.datasource.username"));
         assertEquals("p@ssword123", env.getProperty("spring.datasource.password"));
