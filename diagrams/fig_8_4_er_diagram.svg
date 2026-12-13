@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 780" width="1180" height="780" style="background:#ffffff;font-family:'Segoe UI',Arial,sans-serif">
+  <defs>
+    <marker id="many" viewBox="0 0 14 14" refX="14" refY="7" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M 14 2 L 4 7 L 14 12 M 4 2 L 4 12" fill="none" stroke="#1B365D" stroke-width="1.6"/>
+    </marker>
+    <marker id="one" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M 4 1 L 4 11 M 8 1 L 8 11" fill="none" stroke="#1B365D" stroke-width="1.6"/>
+    </marker>
+  </defs>
+
+  <text x="590" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1B365D">Entity Relationship Diagram (ERD) — PostgreSQL Relational Schema</text>
+  <text x="590" y="52" text-anchor="middle" font-size="12" fill="#475569">Core Tables, Primary/Foreign Keys, and Crow's-Foot Cardinality Relationships</text>
+
+  <!-- Entity 1: ADMIN_USER (top left) -->
+  <g transform="translate(36,90)">
+    <rect width="235" height="175" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.8"/>
+    <rect width="235" height="30" rx="6" fill="#1B365D"/>
+    <rect y="20" width="235" height="10" fill="#1B365D"/>
+    <text x="117" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">ADMIN_USER</text>
+    <text x="12" y="50" font-size="11" font-weight="700" fill="#1B365D">PK  user_id : UUID</text>
+    <line x1="8" y1="58" x2="227" y2="58" stroke="#E2E8F0"/>
+    <text x="12" y="76" font-size="11" fill="#1E293B">username : VARCHAR(64) [UQ]</text>
+    <text x="12" y="95" font-size="11" fill="#1E293B">email : VARCHAR(120) [UQ]</text>
+    <text x="12" y="114" font-size="11" fill="#1E293B">password_hash : VARCHAR(255)</text>
+    <text x="12" y="133" font-size="11" fill="#1E293B">role : VARCHAR(32)</text>
+    <text x="12" y="152" font-size="11" fill="#1E293B">created_at : TIMESTAMP</text>
+  </g>
+
+  <!-- Entity 2: IP_RULE (bottom left) -->
+  <g transform="translate(36,415)">
+    <rect width="235" height="195" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.8"/>
+    <rect width="235" height="30" rx="6" fill="#1B365D"/>
+    <rect y="20" width="235" height="10" fill="#1B365D"/>
+    <text x="117" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">IP_RULE</text>
+    <text x="12" y="50" font-size="11" font-weight="700" fill="#1B365D">PK  rule_id : UUID</text>
+    <line x1="8" y1="58" x2="227" y2="58" stroke="#E2E8F0"/>
+    <text x="12" y="76" font-size="11" font-weight="600" fill="#0369A1">FK  created_by : UUID</text>
+    <text x="12" y="95" font-size="11" fill="#1E293B">cidr_or_ip : VARCHAR(64)</text>
+    <text x="12" y="114" font-size="11" fill="#1E293B">rule_type : VARCHAR(16)</text>
+    <text x="12" y="133" font-size="11" fill="#1E293B">reason : VARCHAR(255)</text>
+    <text x="12" y="152" font-size="11" fill="#1E293B">expires_at : TIMESTAMP</text>
+    <text x="12" y="171" font-size="11" fill="#1E293B">created_at : TIMESTAMP</text>
+  </g>
+
+  <!-- Entity 3: RATE_LIMIT_POLICY (top center) -->
+  <g transform="translate(385,82)">
+    <rect width="265" height="225" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.8"/>
+    <rect width="265" height="30" rx="6" fill="#1B365D"/>
+    <rect y="20" width="265" height="10" fill="#1B365D"/>
+    <text x="132" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">RATE_LIMIT_POLICY</text>
+    <text x="12" y="50" font-size="11" font-weight="700" fill="#1B365D">PK  policy_id : UUID</text>
+    <line x1="8" y1="58" x2="257" y2="58" stroke="#E2E8F0"/>
+    <text x="12" y="76" font-size="11" font-weight="600" fill="#0369A1">FK  created_by : UUID</text>
+    <text x="12" y="95" font-size="11" fill="#1E293B">policy_name : VARCHAR(80) [UQ]</text>
+    <text x="12" y="114" font-size="11" fill="#1E293B">algorithm : VARCHAR(32)</text>
+    <text x="12" y="133" font-size="11" fill="#1E293B">max_requests : INTEGER</text>
+    <text x="12" y="152" font-size="11" fill="#1E293B">window_seconds : INTEGER</text>
+    <text x="12" y="171" font-size="11" fill="#1E293B">burst_capacity : INTEGER</text>
+    <text x="12" y="190" font-size="11" fill="#1E293B">refill_rate : DOUBLE</text>
+    <text x="12" y="209" font-size="11" fill="#1E293B">is_active : BOOLEAN</text>
+  </g>
+
+  <!-- Entity 4: API_ROUTE (top right) -->
+  <g transform="translate(795,90)">
+    <rect width="255" height="190" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.8"/>
+    <rect width="255" height="30" rx="6" fill="#1B365D"/>
+    <rect y="20" width="255" height="10" fill="#1B365D"/>
+    <text x="127" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">API_ROUTE</text>
+    <text x="12" y="50" font-size="11" font-weight="700" fill="#1B365D">PK  route_id : UUID</text>
+    <line x1="8" y1="58" x2="247" y2="58" stroke="#E2E8F0"/>
+    <text x="12" y="76" font-size="11" font-weight="600" fill="#0369A1">FK  policy_id : UUID</text>
+    <text x="12" y="95" font-size="11" fill="#1E293B">route_name : VARCHAR(80)</text>
+    <text x="12" y="114" font-size="11" fill="#1E293B">path_pattern : VARCHAR(200)</text>
+    <text x="12" y="133" font-size="11" fill="#1E293B">target_uri : VARCHAR(255)</text>
+    <text x="12" y="152" font-size="11" fill="#1E293B">require_api_key : BOOLEAN</text>
+    <text x="12" y="171" font-size="11" fill="#1E293B">created_at : TIMESTAMP</text>
+  </g>
+
+  <!-- Entity 5: API_KEY (center) -->
+  <g transform="translate(385,395)">
+    <rect width="265" height="215" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.8"/>
+    <rect width="265" height="30" rx="6" fill="#1B365D"/>
+    <rect y="20" width="265" height="10" fill="#1B365D"/>
+    <text x="132" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">API_KEY</text>
+    <text x="12" y="50" font-size="11" font-weight="700" fill="#1B365D">PK  key_id : UUID</text>
+    <line x1="8" y1="58" x2="257" y2="58" stroke="#E2E8F0"/>
+    <text x="12" y="76" font-size="11" font-weight="600" fill="#0369A1">FK  policy_id : UUID</text>
+    <text x="12" y="95" font-size="11" fill="#1E293B">key_prefix : VARCHAR(16)</text>
+    <text x="12" y="114" font-size="11" fill="#1E293B">key_hash : VARCHAR(128) [UQ]</text>
+    <text x="12" y="133" font-size="11" fill="#1E293B">client_name : VARCHAR(100)</text>
+    <text x="12" y="152" font-size="11" fill="#1E293B">status : VARCHAR(20)</text>
+    <text x="12" y="171" font-size="11" fill="#1E293B">expires_at : TIMESTAMP</text>
+    <text x="12" y="190" font-size="11" fill="#1E293B">created_at : TIMESTAMP</text>
+  </g>
+
+  <!-- Entity 6: SECURITY_EVENT (bottom right upper) -->
+  <g transform="translate(795,350)">
+    <rect width="275" height="185" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.8"/>
+    <rect width="275" height="30" rx="6" fill="#991B1B"/>
+    <rect y="20" width="275" height="10" fill="#991B1B"/>
+    <text x="137" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">SECURITY_EVENT</text>
+    <text x="12" y="50" font-size="11" font-weight="700" fill="#991B1B">PK  event_id : BIGSERIAL</text>
+    <line x1="8" y1="58" x2="267" y2="58" stroke="#E2E8F0"/>
+    <text x="12" y="76" font-size="11" font-weight="600" fill="#0369A1">FK  key_id : UUID (nullable)</text>
+    <text x="12" y="95" font-size="11" font-weight="600" fill="#0369A1">FK  route_id : UUID</text>
+    <text x="12" y="114" font-size="11" fill="#1E293B">client_ip : VARCHAR(45)</text>
+    <text x="12" y="133" font-size="11" fill="#1E293B">event_type : VARCHAR(48)</text>
+    <text x="12" y="152" font-size="11" fill="#1E293B">status_code : SMALLINT</text>
+    <text x="12" y="171" font-size="11" fill="#1E293B">detected_at : TIMESTAMP</text>
+  </g>
+
+  <!-- Entity 7: REQUEST_LOG (bottom right lower) -->
+  <g transform="translate(795,548)">
+    <rect width="275" height="164" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.8"/>
+    <rect width="275" height="30" rx="6" fill="#0369A1"/>
+    <rect y="20" width="275" height="10" fill="#0369A1"/>
+    <text x="137" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">REQUEST_LOG</text>
+    <text x="12" y="49" font-size="11" font-weight="700" fill="#0369A1">PK  log_id : BIGSERIAL</text>
+    <line x1="8" y1="57" x2="267" y2="57" stroke="#E2E8F0"/>
+    <text x="12" y="74" font-size="11" font-weight="600" fill="#0369A1">FK  key_id : UUID (nullable)</text>
+    <text x="12" y="92" font-size="11" font-weight="600" fill="#0369A1">FK  route_id : UUID</text>
+    <text x="12" y="110" font-size="11" fill="#1E293B">client_ip : VARCHAR(45)</text>
+    <text x="12" y="128" font-size="11" fill="#1E293B">http_method, status_code : INT</text>
+    <text x="12" y="146" font-size="11" fill="#1E293B">latency_ms : INT | decision : VARCHAR</text>
+  </g>
+
+  <!-- Relationship Lines -->
+  <!-- ADMIN_USER 1 -> N RATE_LIMIT_POLICY -->
+  <line x1="271" y1="160" x2="385" y2="160" stroke="#1B365D" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+  <text x="328" y="150" text-anchor="middle" font-size="10" font-weight="600" fill="#1B365D">1 : N (creates)</text>
+
+  <!-- ADMIN_USER 1 -> N IP_RULE -->
+  <line x1="153" y1="265" x2="153" y2="415" stroke="#1B365D" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+  <text x="196" y="344" text-anchor="middle" font-size="10" font-weight="600" fill="#1B365D">1 : N (manages)</text>
+
+  <!-- RATE_LIMIT_POLICY 1 -> N API_ROUTE -->
+  <line x1="650" y1="160" x2="795" y2="160" stroke="#1B365D" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+  <text x="722" y="150" text-anchor="middle" font-size="10" font-weight="600" fill="#1B365D">1 : N (governs)</text>
+
+  <!-- RATE_LIMIT_POLICY 1 -> N API_KEY -->
+  <line x1="517" y1="307" x2="517" y2="395" stroke="#1B365D" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+  <text x="568" y="355" text-anchor="middle" font-size="10" font-weight="600" fill="#1B365D">1 : N (assigned)</text>
+
+  <!-- API_KEY 1 -> N SECURITY_EVENT -->
+  <path d="M 650 445 L 795 445" fill="none" stroke="#1B365D" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+  <text x="722" y="435" text-anchor="middle" font-size="10" font-weight="600" fill="#1B365D">1 : N (triggers)</text>
+
+  <!-- API_KEY 1 -> N REQUEST_LOG -->
+  <path d="M 650 565 L 722 565 L 722 630 L 795 630" fill="none" stroke="#1B365D" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+  <text x="722" y="553" text-anchor="middle" font-size="10" font-weight="600" fill="#1B365D">1 : N (audits)</text>
+
+  <!-- API_ROUTE 1 -> N SECURITY_EVENT & REQUEST_LOG -->
+  <line x1="932" y1="280" x2="932" y2="350" stroke="#1B365D" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+  <text x="975" y="318" text-anchor="middle" font-size="10" font-weight="600" fill="#1B365D">1 : N (target)</text>
+
+  <path d="M 1050 185 L 1115 185 L 1115 630 L 1070 630" fill="none" stroke="#1B365D" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+  <text x="1142" y="410" text-anchor="middle" font-size="10" font-weight="600" fill="#1B365D" transform="rotate(90,1142,410)">1 : N (logs traffic)</text>
+
+  <!-- Caption -->
+  <rect x="30" y="724" width="1120" height="36" rx="4" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="590" y="747" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">Figure 8.4: Entity Relationship Diagram (ERD) for the API Shield Pro PostgreSQL Schema</text>
+</svg>

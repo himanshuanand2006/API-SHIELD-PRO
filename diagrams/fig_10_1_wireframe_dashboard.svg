@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" style="background:#ffffff;font-family:'Segoe UI',Arial,sans-serif">
+  <!-- Wireframe Watermark Banner -->
+  <rect x="20" y="14" width="1080" height="34" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>
+  <text x="560" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">CONCEPTUAL UI WIREFRAME — PROPOSED ADMIN DASHBOARD DESIGN (NOT AN ACTUAL RUNTIME SCREENSHOT)</text>
+
+  <!-- Browser Window Frame -->
+  <rect x="20" y="60" width="1080" height="552" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.8"/>
+  <!-- Top Bar -->
+  <rect x="20" y="60" width="1080" height="38" rx="8" fill="#E2E8F0"/>
+  <rect x="20" y="84" width="1080" height="14" fill="#E2E8F0"/>
+  <circle cx="42" cy="79" r="5" fill="#94A3B8"/>
+  <circle cx="58" cy="79" r="5" fill="#94A3B8"/>
+  <circle cx="74" cy="79" r="5" fill="#94A3B8"/>
+  <rect x="200" y="68" width="680" height="22" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="540" y="83" text-anchor="middle" font-size="10.5" fill="#475569">http://localhost:5173/dashboard  (Proposed Frontend Layout — React.js + Tailwind CSS)</text>
+
+  <!-- Sidebar -->
+  <rect x="20" y="98" width="210" height="514" fill="#1E293B"/>
+  <text x="42" y="130" font-size="15" font-weight="700" fill="#FFFFFF">API Shield Pro</text>
+  <text x="42" y="147" font-size="10" fill="#94A3B8">Control Plane Console</text>
+  <line x1="35" y1="162" x2="215" y2="162" stroke="#334155"/>
+
+  <rect x="32" y="178" width="186" height="34" rx="5" fill="#334155"/>
+  <text x="48" y="200" font-size="12" font-weight="600" fill="#FFFFFF">[1] Traffic Overview</text>
+  <text x="48" y="236" font-size="12" fill="#CBD5E1">[2] Rate-Limit Policies</text>
+  <text x="48" y="272" font-size="12" fill="#CBD5E1">[3] API Keys &amp; Clients</text>
+  <text x="48" y="308" font-size="12" fill="#CBD5E1">[4] IP Allow / Block Rules</text>
+  <text x="48" y="344" font-size="12" fill="#CBD5E1">[5] Security Audit Logs</text>
+  <text x="48" y="380" font-size="12" fill="#CBD5E1">[6] Route Configuration</text>
+
+  <!-- Main Content Area -->
+  <text x="256" y="132" font-size="17" font-weight="700" fill="#0F172A">Traffic &amp; Protection Overview (Conceptual Layout)</text>
+  <rect x="860" y="112" width="215" height="28" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="967" y="130" text-anchor="middle" font-size="11" fill="#475569">Time Range: [ Last 1 Hour v ]</text>
+
+  <!-- 4 KPI Cards (Placeholders, NO fake numbers!) -->
+  <rect x="256" y="152" width="192" height="82" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-dasharray="4,2"/>
+  <text x="272" y="176" font-size="11" font-weight="600" fill="#475569">Total Requests (Window)</text>
+  <text x="272" y="205" font-size="17" font-weight="700" fill="#1B365D">[ &lt;count&gt; req ]</text>
+  <text x="272" y="223" font-size="10" fill="#64748B">Live counter from Redis/DB</text>
+
+  <rect x="464" y="152" width="192" height="82" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-dasharray="4,2"/>
+  <text x="480" y="176" font-size="11" font-weight="600" fill="#475569">Blocked (HTTP 429 / 403)</text>
+  <text x="480" y="205" font-size="17" font-weight="700" fill="#991B1B">[ &lt;blocked&gt; req ]</text>
+  <text x="480" y="223" font-size="10" fill="#64748B">Throttled &amp; IP-denied calls</text>
+
+  <rect x="672" y="152" width="192" height="82" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-dasharray="4,2"/>
+  <text x="688" y="176" font-size="11" font-weight="600" fill="#475569">Active API Keys</text>
+  <text x="688" y="205" font-size="17" font-weight="700" fill="#1B365D">[ &lt;active_keys&gt; ]</text>
+  <text x="688" y="223" font-size="10" fill="#64748B">Registered client credentials</text>
+
+  <rect x="880" y="152" width="195" height="82" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-dasharray="4,2"/>
+  <text x="896" y="176" font-size="11" font-weight="600" fill="#475569">Flagged Suspicious IPs</text>
+  <text x="896" y="205" font-size="17" font-weight="700" fill="#B45309">[ &lt;flagged_ips&gt; ]</text>
+  <text x="896" y="223" font-size="10" fill="#64748B">Auto-detected burst sources</text>
+
+  <!-- Chart Wireframe Area -->
+  <rect x="256" y="252" width="520" height="175" rx="6" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="274" y="275" font-size="12" font-weight="700" fill="#1B365D">Allowed vs. Blocked Traffic Time-Series (Wireframe Placeholder)</text>
+  <line x1="290" y1="395" x2="750" y2="395" stroke="#CBD5E1" stroke-width="1.5"/>
+  <line x1="290" y1="295" x2="290" y2="395" stroke="#CBD5E1" stroke-width="1.5"/>
+  <polyline points="300,365 360,340 420,350 480,320 540,335 600,310 660,330 730,315" fill="none" stroke="#1B365D" stroke-width="2" stroke-dasharray="5,3"/>
+  <polyline points="300,388 360,382 420,385 480,350 540,378 600,360 660,384 730,376" fill="none" stroke="#B91C1C" stroke-width="2" stroke-dasharray="3,3"/>
+  <text x="520" y="415" text-anchor="middle" font-size="10" fill="#64748B">Illustrative Wireframe Curve (Solid/Dashed Blue: Allowed | Red: Rate-Limited)</text>
+
+  <!-- Right Panel: Top Blocked IPs Wireframe -->
+  <rect x="794" y="252" width="281" height="175" rx="6" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="810" y="275" font-size="12" font-weight="700" fill="#1B365D">Top Triggered Rules (Wireframe)</text>
+  <rect x="810" y="290" width="248" height="26" rx="3" fill="#F1F5F9"/>
+  <text x="820" y="307" font-size="10.5" fill="#334155">1. &lt;CIDR / IP&gt; — RATE_LIMIT_EXCEEDED</text>
+  <rect x="810" y="324" width="248" height="26" rx="3" fill="#F1F5F9"/>
+  <text x="820" y="341" font-size="10.5" fill="#334155">2. &lt;CIDR / IP&gt; — INVALID_API_KEY</text>
+  <rect x="810" y="358" width="248" height="26" rx="3" fill="#F1F5F9"/>
+  <text x="820" y="375" font-size="10.5" fill="#334155">3. &lt;CIDR / IP&gt; — IP_DENIED_RULE</text>
+
+  <!-- Bottom Table Wireframe: Recent Security Events -->
+  <rect x="256" y="442" width="819" height="154" rx="6" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="274" y="465" font-size="12" font-weight="700" fill="#1B365D">Recent Security Event Stream (Proposed Table Schema)</text>
+  <rect x="272" y="476" width="787" height="24" fill="#E2E8F0"/>
+  <text x="284" y="492" font-size="10.5" font-weight="700" fill="#1E293B">Timestamp</text>
+  <text x="452" y="492" font-size="10.5" font-weight="700" fill="#1E293B">Client IP</text>
+  <text x="560" y="492" font-size="10.5" font-weight="700" fill="#1E293B">Target Route</text>
+  <text x="705" y="492" font-size="10.5" font-weight="700" fill="#1E293B">Event Type</text>
+  <text x="890" y="492" font-size="10.5" font-weight="700" fill="#1E293B">HTTP Status</text>
+
+  <text x="284" y="518" font-size="10.5" fill="#475569">&lt;YYYY-MM-DD HH:MM:SS&gt;</text>
+  <text x="452" y="518" font-size="10.5" fill="#475569">&lt;source_ip&gt;</text>
+  <text x="560" y="518" font-size="10.5" fill="#475569">/api/orders/**</text>
+  <text x="705" y="518" font-size="10.5" fill="#991B1B">RATE_LIMIT_EXCEEDED</text>
+  <text x="890" y="518" font-size="10.5" fill="#991B1B">429 Too Many Requests</text>
+  <line x1="272" y1="528" x2="1059" y2="528" stroke="#E2E8F0"/>
+
+  <text x="284" y="548" font-size="10.5" fill="#475569">&lt;YYYY-MM-DD HH:MM:SS&gt;</text>
+  <text x="452" y="548" font-size="10.5" fill="#475569">&lt;source_ip&gt;</text>
+  <text x="560" y="548" font-size="10.5" fill="#475569">/api/payments/**</text>
+  <text x="705" y="548" font-size="10.5" fill="#991B1B">BRUTE_FORCE_SUSPECT</text>
+  <text x="890" y="548" font-size="10.5" fill="#991B1B">401 Unauthorized</text>
+  <line x1="272" y1="558" x2="1059" y2="558" stroke="#E2E8F0"/>
+
+  <text x="284" y="578" font-size="10.5" fill="#475569">&lt;YYYY-MM-DD HH:MM:SS&gt;</text>
+  <text x="452" y="578" font-size="10.5" fill="#475569">&lt;source_ip&gt;</text>
+  <text x="560" y="578" font-size="10.5" fill="#475569">/api/products/**</text>
+  <text x="705" y="578" font-size="10.5" fill="#15803D">REQUEST_ALLOWED</text>
+  <text x="890" y="578" font-size="10.5" fill="#15803D">200 OK</text>
+
+  <!-- Caption -->
+  <rect x="20" y="626" width="1080" height="36" rx="4" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="560" y="649" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">Figure 10.1: Proposed UI Wireframe — Traffic Monitoring and Security Overview Dashboard (Conceptual Design)</text>
+</svg>

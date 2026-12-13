@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 820" width="1120" height="820" style="background:#ffffff;font-family:'Segoe UI',Arial,sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1B365D"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+    </marker>
+  </defs>
+
+  <text x="560" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1B365D">API Request Processing Flowchart</text>
+  <text x="560" y="52" text-anchor="middle" font-size="12" fill="#475569">Step-by-Step Execution Path Inside Spring Cloud Gateway Filter Chain</text>
+
+  <!-- Start Oval -->
+  <rect x="260" y="74" width="240" height="44" rx="22" fill="#1B365D" stroke="#1B365D"/>
+  <text x="380" y="101" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">START: Incoming HTTP Request</text>
+
+  <!-- Input Parallelogram: Extract Metadata -->
+  <polygon points="245,144 535,144 515,192 225,192" fill="#EEF4FA" stroke="#1B365D" stroke-width="1.6"/>
+  <text x="380" y="165" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0F172A">Extract Client IP, Route Path,</text>
+  <text x="380" y="182" text-anchor="middle" font-size="11" fill="#334155">HTTP Method &amp; X-API-Key Header</text>
+
+  <!-- Decision 1: IP Blocklist -->
+  <polygon points="380,218 525,264 380,310 235,264" fill="#FFFBEB" stroke="#B45309" stroke-width="1.8"/>
+  <text x="380" y="260" text-anchor="middle" font-size="11.5" font-weight="700" fill="#78350F">Client IP Blocked</text>
+  <text x="380" y="276" text-anchor="middle" font-size="10.5" fill="#78350F">in Redis / CIDR Rules?</text>
+
+  <!-- Reject 403 -->
+  <rect x="650" y="238" width="260" height="52" rx="6" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8"/>
+  <text x="780" y="260" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991B1B">Log IP_BLOCKED Event</text>
+  <text x="780" y="278" text-anchor="middle" font-size="11" fill="#7F1D1D">Return HTTP 403 Forbidden</text>
+
+  <!-- Decision 2: API Key Valid -->
+  <polygon points="380,340 535,390 380,440 225,390" fill="#FFFBEB" stroke="#B45309" stroke-width="1.8"/>
+  <text x="380" y="385" text-anchor="middle" font-size="11.5" font-weight="700" fill="#78350F">API Key Present</text>
+  <text x="380" y="401" text-anchor="middle" font-size="10.5" fill="#78350F">&amp; Active in Cache/DB?</text>
+
+  <!-- Auth Failure + Brute Force Check -->
+  <rect x="650" y="352" width="260" height="76" rx="6" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8"/>
+  <text x="780" y="373" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991B1B">Increment Auth Fail Counter</text>
+  <text x="780" y="391" text-anchor="middle" font-size="10.5" fill="#7F1D1D">If threshold exceeded: Temp IP Ban</text>
+  <text x="780" y="409" text-anchor="middle" font-size="11" font-weight="600" fill="#7F1D1D">Return HTTP 401 Unauthorized</text>
+
+  <!-- Process: Execute Redis Lua Rate Limit -->
+  <rect x="235" y="472" width="290" height="54" rx="6" fill="#EEF4FA" stroke="#1B365D" stroke-width="1.8"/>
+  <text x="380" y="495" text-anchor="middle" font-size="12" font-weight="700" fill="#1B365D">Execute Redis Lua Rate-Limit Script</text>
+  <text x="380" y="514" text-anchor="middle" font-size="10.5" fill="#475569">Atomic Token Bucket / Sliding Window Eval</text>
+
+  <!-- Decision 3: Quota Available -->
+  <polygon points="380,554 525,602 380,650 235,602" fill="#FFFBEB" stroke="#B45309" stroke-width="1.8"/>
+  <text x="380" y="598" text-anchor="middle" font-size="11.5" font-weight="700" fill="#78350F">Quota / Tokens</text>
+  <text x="380" y="614" text-anchor="middle" font-size="10.5" fill="#78350F">Available (&gt;= 1)?</text>
+
+  <!-- Reject 429 -->
+  <rect x="650" y="572" width="260" height="62" rx="6" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8"/>
+  <text x="780" y="593" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991B1B">Log RATE_LIMIT_EXCEEDED</text>
+  <text x="780" y="611" text-anchor="middle" font-size="10.5" fill="#7F1D1D">Return HTTP 429 Too Many Requests</text>
+  <text x="780" y="626" text-anchor="middle" font-size="10" fill="#7F1D1D">+ Retry-After &amp; X-RateLimit Headers</text>
+
+  <!-- Process: Forward to Upstream & Log -->
+  <rect x="235" y="680" width="290" height="56" rx="6" fill="#ECFDF5" stroke="#15803D" stroke-width="1.8"/>
+  <text x="380" y="703" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">Forward to Upstream Microservice</text>
+  <text x="380" y="722" text-anchor="middle" font-size="10.5" fill="#166534">Log Metrics Async &amp; Return Response</text>
+
+  <!-- End Oval -->
+  <rect x="650" y="686" width="260" height="44" rx="22" fill="#1B365D" stroke="#1B365D"/>
+  <text x="780" y="713" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">END: Response Sent to Client</text>
+
+  <!-- Vertical flow connectors -->
+  <line x1="380" y1="118" x2="380" y2="144" stroke="#1B365D" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="380" y1="192" x2="380" y2="218" stroke="#1B365D" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <line x1="380" y1="310" x2="380" y2="340" stroke="#1B365D" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="394" y="328" font-size="10.5" font-weight="700" fill="#15803D">NO</text>
+
+  <line x1="380" y1="440" x2="380" y2="472" stroke="#1B365D" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="394" y="459" font-size="10.5" font-weight="700" fill="#15803D">YES</text>
+
+  <line x1="380" y1="526" x2="380" y2="554" stroke="#1B365D" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <line x1="380" y1="650" x2="380" y2="680" stroke="#1B365D" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="394" y="669" font-size="10.5" font-weight="700" fill="#15803D">YES</text>
+
+  <!-- Horizontal rejection branches -->
+  <line x1="525" y1="264" x2="650" y2="264" stroke="#B91C1C" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+  <text x="585" y="255" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B91C1C">YES</text>
+
+  <line x1="535" y1="390" x2="650" y2="390" stroke="#B91C1C" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+  <text x="590" y="381" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B91C1C">NO</text>
+
+  <line x1="525" y1="602" x2="650" y2="602" stroke="#B91C1C" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+  <text x="585" y="593" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B91C1C">NO</text>
+
+  <!-- Connect all termination blocks to END -->
+  <line x1="525" y1="708" x2="650" y2="708" stroke="#1B365D" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M 910 264 L 975 264 L 975 708 L 910 708" fill="none" stroke="#B91C1C" stroke-width="1.6" marker-end="url(#arrow-red)"/>
+  <path d="M 910 390 L 975 390" fill="none" stroke="#B91C1C" stroke-width="1.6"/>
+  <path d="M 910 602 L 975 602" fill="none" stroke="#B91C1C" stroke-width="1.6"/>
+
+  <!-- Caption -->
+  <rect x="30" y="762" width="1060" height="36" rx="4" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="560" y="785" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">Figure 8.5: Flowchart of API Request Validation, Rate Limiting, and Routing in API Shield Pro</text>
+</svg>

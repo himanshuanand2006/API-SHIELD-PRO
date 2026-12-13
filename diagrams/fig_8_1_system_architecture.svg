@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 720" width="1120" height="720" style="background:#ffffff;font-family:'Segoe UI',Arial,sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1B365D"/>
+    </marker>
+    <marker id="arrow-dashed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="560" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#1B365D">API Shield Pro — High-Level System Architecture</text>
+  <text x="560" y="54" text-anchor="middle" font-size="12" fill="#475569">Distributed Gateway Filtering, Redis Rate Limiting, Persistence, and Management Plane</text>
+
+  <!-- Left Column: Clients & Admin -->
+  <rect x="30" y="100" width="210" height="175" rx="8" fill="#F8FAFC" stroke="#1B365D" stroke-width="1.8"/>
+  <rect x="30" y="100" width="210" height="32" rx="8" fill="#1B365D"/>
+  <rect x="30" y="122" width="210" height="10" fill="#1B365D"/>
+  <text x="135" y="121" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">API Consumers</text>
+  <rect x="48" y="148" width="174" height="32" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="135" y="168" text-anchor="middle" font-size="11.5" fill="#1E293B">Web &amp; Mobile E-Commerce Apps</text>
+  <rect x="48" y="190" width="174" height="32" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="135" y="210" text-anchor="middle" font-size="11.5" fill="#1E293B">Partner / B2B Integrations</text>
+  <rect x="48" y="232" width="174" height="30" rx="4" fill="#FEF2F2" stroke="#DC2626"/>
+  <text x="135" y="251" text-anchor="middle" font-size="11" font-weight="600" fill="#991B1B">Automated / Burst Traffic</text>
+
+  <!-- Admin Frontend -->
+  <rect x="30" y="420" width="210" height="205" rx="8" fill="#F8FAFC" stroke="#1B365D" stroke-width="1.8"/>
+  <rect x="30" y="420" width="210" height="32" rx="8" fill="#1B365D"/>
+  <rect x="30" y="442" width="210" height="10" fill="#1B365D"/>
+  <text x="135" y="441" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Admin Console (Frontend)</text>
+  <text x="135" y="472" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1B365D">React.js + TypeScript</text>
+  <text x="135" y="489" text-anchor="middle" font-size="11" fill="#475569">Tailwind CSS UI</text>
+  <rect x="48" y="504" width="174" height="28" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="135" y="522" text-anchor="middle" font-size="11" fill="#1E293B">Policy &amp; Key Management</text>
+  <rect x="48" y="540" width="174" height="28" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="135" y="558" text-anchor="middle" font-size="11" fill="#1E293B">IP Allow/Block Rule Editor</text>
+  <rect x="48" y="576" width="174" height="28" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="135" y="594" text-anchor="middle" font-size="11" fill="#1E293B">Live Traffic &amp; Audit Analytics</text>
+
+  <!-- Center Container: API Shield Pro Gateway Cluster -->
+  <rect x="305" y="85" width="490" height="365" rx="10" fill="#EEF4FA" stroke="#1B365D" stroke-width="2"/>
+  <rect x="305" y="85" width="490" height="36" rx="10" fill="#1B365D"/>
+  <rect x="305" y="109" width="490" height="12" fill="#1B365D"/>
+  <text x="550" y="108" text-anchor="middle" font-size="12.8" font-weight="700" fill="#FFFFFF">API Shield Pro Gateway (Java 21 + Spring Cloud Gateway)</text>
+
+  <!-- Filter Chain Inside Gateway -->
+  <text x="550" y="142" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">Reactive Gateway Filter Pipeline (Order: Highest Precedence to Routing)</text>
+
+  <rect x="330" y="156" width="205" height="50" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.3"/>
+  <text x="432" y="177" text-anchor="middle" font-size="12" font-weight="700" fill="#1B365D">1. IP Restriction Filter</text>
+  <text x="432" y="195" text-anchor="middle" font-size="10.5" fill="#475569">CIDR Allowlist / Blocklist Check</text>
+
+  <rect x="565" y="156" width="205" height="50" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.3"/>
+  <text x="667" y="177" text-anchor="middle" font-size="12" font-weight="700" fill="#1B365D">2. Spring Security Filter</text>
+  <text x="667" y="195" text-anchor="middle" font-size="10.5" fill="#475569">API Key Hash &amp; Role Validation</text>
+
+  <rect x="330" y="232" width="205" height="54" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.3"/>
+  <text x="432" y="253" text-anchor="middle" font-size="12" font-weight="700" fill="#1B365D">3. Distributed Rate Limiter</text>
+  <text x="432" y="271" text-anchor="middle" font-size="10.5" fill="#475569">Token Bucket / Sliding Window (Lua)</text>
+
+  <rect x="565" y="232" width="205" height="54" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.3"/>
+  <text x="667" y="253" text-anchor="middle" font-size="12" font-weight="700" fill="#1B365D">4. Anomaly Detector</text>
+  <text x="667" y="271" text-anchor="middle" font-size="10.5" fill="#475569">Burst &amp; Brute-Force Scoring</text>
+
+  <rect x="330" y="312" width="205" height="52" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.3"/>
+  <text x="432" y="333" text-anchor="middle" font-size="12" font-weight="700" fill="#1B365D">5. Security Event Logger</text>
+  <text x="432" y="351" text-anchor="middle" font-size="10.5" fill="#475569">Async Audit &amp; Telemetry Emitter</text>
+
+  <rect x="565" y="312" width="205" height="52" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.3"/>
+  <text x="667" y="333" text-anchor="middle" font-size="12" font-weight="700" fill="#1B365D">6. Reverse Proxy Router</text>
+  <text x="667" y="351" text-anchor="middle" font-size="10.5" fill="#475569">Route Matching &amp; Header Forwarding</text>
+
+  <!-- Internal pipeline arrows -->
+  <line x1="535" y1="181" x2="565" y2="181" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 667 206 L 667 219 L 432 219 L 432 232" fill="none" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="535" y1="259" x2="565" y2="259" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 667 286 L 667 299 L 432 299 L 432 312" fill="none" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="535" y1="338" x2="565" y2="338" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- Management REST API bar inside Gateway -->
+  <rect x="330" y="384" width="440" height="48" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.3" stroke-dasharray="5,3"/>
+  <text x="550" y="405" text-anchor="middle" font-size="12" font-weight="700" fill="#1B365D">Control Plane REST API (/api/v1/admin/**)</text>
+  <text x="550" y="422" text-anchor="middle" font-size="10.5" fill="#475569">Policy CRUD, API Key Issuance, IP Rules, Analytics Endpoints (JWT / RBAC Protected)</text>
+
+  <!-- Bottom Data Layer: Redis & PostgreSQL -->
+  <rect x="305" y="495" width="230" height="145" rx="8" fill="#FFF7ED" stroke="#9A3412" stroke-width="1.8"/>
+  <rect x="305" y="495" width="230" height="32" rx="8" fill="#9A3412"/>
+  <rect x="305" y="517" width="230" height="10" fill="#9A3412"/>
+  <text x="420" y="516" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Redis Distributed Store</text>
+  <text x="420" y="546" text-anchor="middle" font-size="11" font-weight="600" fill="#7C2D12">In-Memory Atomic State</text>
+  <text x="320" y="568" font-size="10.8" fill="#1E293B">• Lua Token Bucket / Window Keys</text>
+  <text x="320" y="587" font-size="10.8" fill="#1E293B">• Active IP Blocklist &amp; TTL Bans</text>
+  <text x="320" y="606" font-size="10.8" fill="#1E293B">• Validated API Key Hash Cache</text>
+  <text x="320" y="625" font-size="10.8" fill="#1E293B">• Auth Failure Strike Counters</text>
+
+  <rect x="565" y="495" width="230" height="145" rx="8" fill="#F0F9FF" stroke="#0369A1" stroke-width="1.8"/>
+  <rect x="565" y="495" width="230" height="32" rx="8" fill="#0369A1"/>
+  <rect x="565" y="517" width="230" height="10" fill="#0369A1"/>
+  <text x="680" y="516" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">PostgreSQL Database</text>
+  <text x="680" y="546" text-anchor="middle" font-size="11" font-weight="600" fill="#075985">Relational Persistence</text>
+  <text x="580" y="568" font-size="10.8" fill="#1E293B">• Rate-Limit Policies &amp; Routes</text>
+  <text x="580" y="587" font-size="10.8" fill="#1E293B">• API Keys, Owners &amp; Scopes</text>
+  <text x="580" y="606" font-size="10.8" fill="#1E293B">• IP Allow / Block Rule Registry</text>
+  <text x="580" y="625" font-size="10.8" fill="#1E293B">• Security Events &amp; Request Logs</text>
+
+  <!-- Right Column: Upstream Microservices -->
+  <rect x="860" y="120" width="230" height="295" rx="8" fill="#F8FAFC" stroke="#1B365D" stroke-width="1.8"/>
+  <rect x="860" y="120" width="230" height="32" rx="8" fill="#1B365D"/>
+  <rect x="860" y="142" width="230" height="10" fill="#1B365D"/>
+  <text x="975" y="141" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Upstream E-Commerce APIs</text>
+
+  <rect x="880" y="172" width="190" height="44" rx="5" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="975" y="192" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">Catalog &amp; Search Service</text>
+  <text x="975" y="208" text-anchor="middle" font-size="10" fill="#64748B">/api/products/**</text>
+
+  <rect x="880" y="228" width="190" height="44" rx="5" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="975" y="248" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">Order &amp; Cart Service</text>
+  <text x="975" y="264" text-anchor="middle" font-size="10" fill="#64748B">/api/orders/**</text>
+
+  <rect x="880" y="284" width="190" height="44" rx="5" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="975" y="304" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">Payment &amp; Checkout Service</text>
+  <text x="975" y="320" text-anchor="middle" font-size="10" fill="#64748B">/api/payments/**</text>
+
+  <rect x="880" y="340" width="190" height="44" rx="5" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="975" y="360" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">User Auth &amp; Profile Service</text>
+  <text x="975" y="376" text-anchor="middle" font-size="10" fill="#64748B">/api/auth/**</text>
+
+  <!-- Infrastructure Box -->
+  <rect x="860" y="495" width="230" height="145" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" stroke-dasharray="5,3"/>
+  <text x="975" y="520" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1B365D">Container &amp; QA Stack</text>
+  <text x="876" y="546" font-size="10.8" fill="#1E293B">• Docker &amp; Docker Compose</text>
+  <text x="876" y="566" font-size="10.8" fill="#1E293B">• Maven Build Lifecycle</text>
+  <text x="876" y="586" font-size="10.8" fill="#1E293B">• JUnit 5 &amp; Mockito Test Suite</text>
+  <text x="876" y="606" font-size="10.8" fill="#1E293B">• Git &amp; GitHub Version Control</text>
+  <text x="876" y="626" font-size="10.8" fill="#1E293B">• HTTP 401/403/429 Standard</text>
+
+  <!-- Main Connectors -->
+  <!-- Consumers to Gateway -->
+  <line x1="240" y1="185" x2="305" y2="185" stroke="#1B365D" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="272" y="176" text-anchor="middle" font-size="10" font-weight="600" fill="#1B365D">HTTPS</text>
+
+  <!-- Gateway rejection back to Consumers -->
+  <line x1="305" y1="225" x2="240" y2="225" stroke="#B91C1C" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrow-red)"/>
+  <text x="272" y="241" text-anchor="middle" font-size="9.5" font-weight="600" fill="#B91C1C">401/403/429</text>
+
+  <!-- Admin to Control Plane -->
+  <path d="M 240 500 L 272 500 L 272 408 L 330 408" fill="none" stroke="#1B365D" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="272" y="398" text-anchor="middle" font-size="10" font-weight="600" fill="#1B365D">REST / JSON</text>
+
+  <!-- Gateway to Upstream -->
+  <line x1="770" y1="338" x2="860" y2="338" stroke="#1B365D" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="827" y="328" text-anchor="middle" font-size="10" font-weight="600" fill="#1B365D">Proxied</text>
+  <text x="827" y="354" text-anchor="middle" font-size="10" fill="#475569">Requests</text>
+
+  <!-- Gateway to Redis -->
+  <line x1="420" y1="450" x2="420" y2="495" stroke="#9A3412" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="366" y="476" text-anchor="middle" font-size="10" font-weight="600" fill="#9A3412">Lua EVAL / Cache</text>
+
+  <!-- Gateway to PostgreSQL -->
+  <line x1="680" y1="450" x2="680" y2="495" stroke="#0369A1" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="738" y="476" text-anchor="middle" font-size="10" font-weight="600" fill="#0369A1">JDBC / JPA</text>
+
+  <!-- Bottom Caption Banner -->
+  <rect x="30" y="665" width="1060" height="36" rx="4" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="560" y="688" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">Figure 8.1: System Architecture of API Shield Pro showing Gateway Filter Chain, Redis Distributed State, PostgreSQL Persistence, and Admin UI</text>
+</svg>

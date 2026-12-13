@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" style="background:#ffffff;font-family:'Segoe UI',Arial,sans-serif">
+  <!-- Wireframe Watermark Banner -->
+  <rect x="20" y="14" width="1080" height="34" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>
+  <text x="560" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">CONCEPTUAL UI WIREFRAME — PROPOSED POLICY &amp; API KEY MANAGEMENT CONSOLE (NOT ACTUAL OUTPUT)</text>
+
+  <!-- Browser Frame -->
+  <rect x="20" y="60" width="1080" height="492" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.8"/>
+  <rect x="20" y="60" width="1080" height="38" rx="8" fill="#E2E8F0"/>
+  <rect x="20" y="84" width="1080" height="14" fill="#E2E8F0"/>
+  <rect x="200" y="68" width="680" height="22" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="540" y="83" text-anchor="middle" font-size="10.5" fill="#475569">http://localhost:5173/policies  (Proposed Management Interface — React.js + TypeScript)</text>
+
+  <!-- Sidebar -->
+  <rect x="20" y="98" width="210" height="454" fill="#1E293B"/>
+  <text x="42" y="130" font-size="15" font-weight="700" fill="#FFFFFF">API Shield Pro</text>
+  <line x1="35" y1="148" x2="215" y2="148" stroke="#334155"/>
+  <text x="48" y="182" font-size="12" fill="#CBD5E1">[1] Traffic Overview</text>
+  <rect x="32" y="200" width="186" height="34" rx="5" fill="#334155"/>
+  <text x="48" y="222" font-size="12" font-weight="600" fill="#FFFFFF">[2] Rate-Limit Policies</text>
+  <text x="48" y="258" font-size="12" fill="#CBD5E1">[3] API Keys &amp; Clients</text>
+  <text x="48" y="294" font-size="12" fill="#CBD5E1">[4] IP Allow / Block Rules</text>
+  <text x="48" y="330" font-size="12" fill="#CBD5E1">[5] Security Audit Logs</text>
+
+  <!-- Main Section Header -->
+  <text x="256" y="132" font-size="17" font-weight="700" fill="#0F172A">Rate-Limit Policy Configuration (Proposed Form &amp; Table)</text>
+
+  <!-- Left Panel: Create/Edit Policy Form -->
+  <rect x="256" y="152" width="340" height="378" rx="6" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="274" y="178" font-size="13" font-weight="700" fill="#1B365D">Create / Update Policy</text>
+
+  <text x="274" y="206" font-size="11" font-weight="600" fill="#334155">Policy Name</text>
+  <rect x="274" y="213" width="302" height="30" rx="4" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="284" y="232" font-size="11" fill="#64748B">e.g., checkout-strict-limit</text>
+
+  <text x="274" y="264" font-size="11" font-weight="600" fill="#334155">Algorithm Strategy</text>
+  <rect x="274" y="271" width="302" height="30" rx="4" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="284" y="290" font-size="11" fill="#1E293B">[ TOKEN_BUCKET  |  SLIDING_WINDOW  v ]</text>
+
+  <text x="274" y="322" font-size="11" font-weight="600" fill="#334155">Replenish Rate (req/sec)</text>
+  <rect x="274" y="329" width="142" height="30" rx="4" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="284" y="348" font-size="11" fill="#64748B">&lt;integer&gt;</text>
+
+  <text x="434" y="322" font-size="11" font-weight="600" fill="#334155">Burst Capacity</text>
+  <rect x="434" y="329" width="142" height="30" rx="4" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="444" y="348" font-size="11" fill="#64748B">&lt;integer&gt;</text>
+
+  <text x="274" y="380" font-size="11" font-weight="600" fill="#334155">Window Duration (seconds)</text>
+  <rect x="274" y="387" width="302" height="30" rx="4" fill="#F8FAFC" stroke="#94A3B8"/>
+  <text x="284" y="406" font-size="11" fill="#64748B">&lt;window_seconds&gt;</text>
+
+  <rect x="274" y="432" width="16" height="16" rx="2" fill="#1B365D"/>
+  <text x="298" y="444" font-size="11" fill="#334155">Sync immediately to Redis Policy Cache</text>
+
+  <rect x="274" y="472" width="140" height="34" rx="5" fill="#1B365D"/>
+  <text x="344" y="493" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">[ Save Policy ]</text>
+  <rect x="426" y="472" width="110" height="34" rx="5" fill="#E2E8F0" stroke="#94A3B8"/>
+  <text x="481" y="493" text-anchor="middle" font-size="11.5" fill="#334155">[ Reset ]</text>
+
+  <!-- Right Panel: Configured Policies & Key Binding Table -->
+  <rect x="614" y="152" width="462" height="378" rx="6" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="632" y="178" font-size="13" font-weight="700" fill="#1B365D">Configured Policies (Sample Structure)</text>
+
+  <rect x="630" y="196" width="430" height="26" fill="#E2E8F0"/>
+  <text x="640" y="213" font-size="10.5" font-weight="700" fill="#1E293B">Policy Name</text>
+  <text x="775" y="213" font-size="10.5" font-weight="700" fill="#1E293B">Algorithm</text>
+  <text x="895" y="213" font-size="10.5" font-weight="700" fill="#1E293B">Parameters</text>
+  <text x="998" y="213" font-size="10.5" font-weight="700" fill="#1E293B">Status</text>
+
+  <text x="640" y="242" font-size="10.5" fill="#334155">standard-catalog</text>
+  <text x="775" y="242" font-size="10.5" fill="#334155">Token Bucket</text>
+  <text x="895" y="242" font-size="10.5" fill="#64748B">&lt;rate / burst&gt;</text>
+  <text x="998" y="242" font-size="10.5" fill="#15803D">ACTIVE</text>
+  <line x1="630" y1="254" x2="1060" y2="254" stroke="#E2E8F0"/>
+
+  <text x="640" y="274" font-size="10.5" fill="#334155">checkout-strict</text>
+  <text x="775" y="274" font-size="10.5" fill="#334155">Sliding Window</text>
+  <text x="895" y="274" font-size="10.5" fill="#64748B">&lt;max / win&gt;</text>
+  <text x="998" y="274" font-size="10.5" fill="#15803D">ACTIVE</text>
+  <line x1="630" y1="286" x2="1060" y2="286" stroke="#E2E8F0"/>
+
+  <text x="640" y="306" font-size="10.5" fill="#334155">partner-b2b-tier</text>
+  <text x="775" y="306" font-size="10.5" fill="#334155">Token Bucket</text>
+  <text x="895" y="306" font-size="10.5" fill="#64748B">&lt;rate / burst&gt;</text>
+  <text x="998" y="306" font-size="10.5" fill="#64748B">DRAFT</text>
+  <line x1="630" y1="318" x2="1060" y2="318" stroke="#E2E8F0"/>
+
+  <!-- API Key Issuance Sub-box -->
+  <rect x="630" y="346" width="430" height="164" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="646" y="370" font-size="12" font-weight="700" fill="#1B365D">API Key Issuance &amp; Revocation Panel</text>
+  <text x="646" y="394" font-size="10.5" fill="#475569">• Generate cryptographically random key (displayed once upon creation)</text>
+  <text x="646" y="414" font-size="10.5" fill="#475569">• Store SHA-256 hash + key prefix in PostgreSQL API_KEY table</text>
+  <text x="646" y="434" font-size="10.5" fill="#475569">• Bind key to selected Rate-Limit Policy &amp; optional expiry timestamp</text>
+  <rect x="646" y="458" width="165" height="32" rx="4" fill="#1B365D"/>
+  <text x="728" y="478" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">[ + Issue New API Key ]</text>
+  <rect x="826" y="458" width="145" height="32" rx="4" fill="#FFFFFF" stroke="#B91C1C"/>
+  <text x="898" y="478" text-anchor="middle" font-size="11" font-weight="600" fill="#991B1B">[ Revoke Key ]</text>
+
+  <!-- Caption -->
+  <rect x="20" y="566" width="1080" height="36" rx="4" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="560" y="589" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">Figure 10.2: Proposed UI Wireframe — Rate-Limit Policy and API Key Management Console (Conceptual Design)</text>
+</svg>

@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 760" width="1160" height="760" style="background:#ffffff;font-family:'Segoe UI',Arial,sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1B365D"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <text x="580" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1B365D">Data Flow Diagram (DFD) — Level 1</text>
+  <text x="580" y="52" text-anchor="middle" font-size="12" fill="#475569">Decomposition of Gateway Filtering, Distributed Rate Limiting, Anomaly Detection, and Persistence</text>
+
+  <!-- External Entities -->
+  <rect x="28" y="110" width="150" height="74" rx="4" fill="#F8FAFC" stroke="#1B365D" stroke-width="2"/>
+  <text x="103" y="143" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1B365D">API Consumer</text>
+  <text x="103" y="163" text-anchor="middle" font-size="10.5" fill="#64748B">Client / Caller</text>
+
+  <rect x="28" y="545" width="150" height="74" rx="4" fill="#F8FAFC" stroke="#1B365D" stroke-width="2"/>
+  <text x="103" y="578" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1B365D">Administrator</text>
+  <text x="103" y="598" text-anchor="middle" font-size="10.5" fill="#64748B">React Dashboard</text>
+
+  <rect x="975" y="255" width="155" height="78" rx="4" fill="#F8FAFC" stroke="#1B365D" stroke-width="2"/>
+  <text x="1052" y="288" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1B365D">Upstream APIs</text>
+  <text x="1052" y="308" text-anchor="middle" font-size="10.5" fill="#64748B">Backend Services</text>
+
+  <!-- Processes (Rounded Process Boxes with DFD ID headers) -->
+  <!-- 1.0 -->
+  <rect x="250" y="95" width="175" height="92" rx="14" fill="#EEF4FA" stroke="#1B365D" stroke-width="1.8"/>
+  <line x1="250" y1="122" x2="425" y2="122" stroke="#1B365D" stroke-width="1.2"/>
+  <text x="337" y="113" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1B365D">1.0</text>
+  <text x="337" y="143" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">Request Ingestion</text>
+  <text x="337" y="160" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">&amp; IP Filtering</text>
+  <text x="337" y="177" text-anchor="middle" font-size="10" fill="#475569">Extract IP, Path, Headers</text>
+
+  <!-- 2.0 -->
+  <rect x="495" y="95" width="175" height="92" rx="14" fill="#EEF4FA" stroke="#1B365D" stroke-width="1.8"/>
+  <line x1="495" y1="122" x2="670" y2="122" stroke="#1B365D" stroke-width="1.2"/>
+  <text x="582" y="113" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1B365D">2.0</text>
+  <text x="582" y="143" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">API Key Auth</text>
+  <text x="582" y="160" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">&amp; Verification</text>
+  <text x="582" y="177" text-anchor="middle" font-size="10" fill="#475569">Hash Match &amp; Scope Check</text>
+
+  <!-- 3.0 -->
+  <rect x="740" y="95" width="175" height="92" rx="14" fill="#EEF4FA" stroke="#1B365D" stroke-width="1.8"/>
+  <line x1="740" y1="122" x2="915" y2="122" stroke="#1B365D" stroke-width="1.2"/>
+  <text x="827" y="113" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1B365D">3.0</text>
+  <text x="827" y="143" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">Distributed Rate</text>
+  <text x="827" y="160" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">Limiting Engine</text>
+  <text x="827" y="177" text-anchor="middle" font-size="10" fill="#475569">Atomic Redis Lua Script</text>
+
+  <!-- 4.0 -->
+  <rect x="740" y="250" width="175" height="92" rx="14" fill="#EEF4FA" stroke="#1B365D" stroke-width="1.8"/>
+  <line x1="740" y1="277" x2="915" y2="277" stroke="#1B365D" stroke-width="1.2"/>
+  <text x="827" y="268" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1B365D">4.0</text>
+  <text x="827" y="298" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">Suspicious Traffic</text>
+  <text x="827" y="315" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">&amp; Proxy Routing</text>
+  <text x="827" y="332" text-anchor="middle" font-size="10" fill="#475569">Burst Score + Forward</text>
+
+  <!-- 5.0 -->
+  <rect x="250" y="535" width="185" height="92" rx="14" fill="#EEF4FA" stroke="#1B365D" stroke-width="1.8"/>
+  <line x1="250" y1="562" x2="435" y2="562" stroke="#1B365D" stroke-width="1.2"/>
+  <text x="342" y="553" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1B365D">5.0</text>
+  <text x="342" y="583" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">Policy &amp; Key</text>
+  <text x="342" y="600" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">Management</text>
+  <text x="342" y="617" text-anchor="middle" font-size="10" fill="#475569">CRUD Rules &amp; Cache Sync</text>
+
+  <!-- 6.0 -->
+  <rect x="520" y="535" width="185" height="92" rx="14" fill="#EEF4FA" stroke="#1B365D" stroke-width="1.8"/>
+  <line x1="520" y1="562" x2="705" y2="562" stroke="#1B365D" stroke-width="1.2"/>
+  <text x="612" y="553" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1B365D">6.0</text>
+  <text x="612" y="583" text-anchor="middle" font-size="12" font-weight="700" fill="#0F172A">Security Logging</text>
+  <text x="612" y="600" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">&amp; Analytics</text>
+  <text x="612" y="617" text-anchor="middle" font-size="10" fill="#475569">Audit Trail &amp; Aggregation</text>
+
+  <!-- Data Stores (Open-ended DFD Data Store bars) -->
+  <!-- D1: Redis -->
+  <g transform="translate(490,320)">
+    <rect x="0" y="0" width="185" height="50" fill="#FFF7ED" stroke="none"/>
+    <line x1="0" y1="0" x2="185" y2="0" stroke="#9A3412" stroke-width="1.8"/>
+    <line x1="0" y1="50" x2="185" y2="50" stroke="#9A3412" stroke-width="1.8"/>
+    <line x1="0" y1="0" x2="0" y2="50" stroke="#9A3412" stroke-width="1.8"/>
+    <line x1="34" y1="0" x2="34" y2="50" stroke="#9A3412" stroke-width="1.4"/>
+    <text x="17" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9A3412">D1</text>
+    <text x="109" y="22" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7C2D12">Redis State Store</text>
+    <text x="109" y="39" text-anchor="middle" font-size="9.5" fill="#475569">Counters, Buckets, Key Cache</text>
+  </g>
+
+  <!-- D2: PostgreSQL Policies & Keys -->
+  <g transform="translate(245,390)">
+    <rect x="0" y="0" width="195" height="50" fill="#F0F9FF" stroke="none"/>
+    <line x1="0" y1="0" x2="195" y2="0" stroke="#0369A1" stroke-width="1.8"/>
+    <line x1="0" y1="50" x2="195" y2="50" stroke="#0369A1" stroke-width="1.8"/>
+    <line x1="0" y1="0" x2="0" y2="50" stroke="#0369A1" stroke-width="1.8"/>
+    <line x1="34" y1="0" x2="34" y2="50" stroke="#0369A1" stroke-width="1.4"/>
+    <text x="17" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369A1">D2</text>
+    <text x="114" y="22" text-anchor="middle" font-size="11.5" font-weight="700" fill="#075985">PostgreSQL Config DB</text>
+    <text x="114" y="39" text-anchor="middle" font-size="9.5" fill="#475569">Policies, API Keys, IP Rules</text>
+  </g>
+
+  <!-- D3: PostgreSQL Audit Logs -->
+  <g transform="translate(740,556)">
+    <rect x="0" y="0" width="205" height="50" fill="#F0F9FF" stroke="none"/>
+    <line x1="0" y1="0" x2="205" y2="0" stroke="#0369A1" stroke-width="1.8"/>
+    <line x1="0" y1="50" x2="205" y2="50" stroke="#0369A1" stroke-width="1.8"/>
+    <line x1="0" y1="0" x2="0" y2="50" stroke="#0369A1" stroke-width="1.8"/>
+    <line x1="34" y1="0" x2="34" y2="50" stroke="#0369A1" stroke-width="1.4"/>
+    <text x="17" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369A1">D3</text>
+    <text x="119" y="22" text-anchor="middle" font-size="11.5" font-weight="700" fill="#075985">PostgreSQL Audit DB</text>
+    <text x="119" y="39" text-anchor="middle" font-size="9.5" fill="#475569">Security Events &amp; Request Logs</text>
+  </g>
+
+  <!-- Arrows -->
+  <!-- Consumer -> 1.0 -->
+  <line x1="178" y1="136" x2="250" y2="136" stroke="#1B365D" stroke-width="1.7" marker-end="url(#arrow)"/>
+  <text x="214" y="127" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1B365D">API Request</text>
+
+  <!-- 1.0 -> 2.0 -->
+  <line x1="425" y1="141" x2="495" y2="141" stroke="#1B365D" stroke-width="1.7" marker-end="url(#arrow)"/>
+  <text x="460" y="132" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1B365D">Allowed IP</text>
+
+  <!-- 2.0 -> 3.0 -->
+  <line x1="670" y1="141" x2="740" y2="141" stroke="#1B365D" stroke-width="1.7" marker-end="url(#arrow)"/>
+  <text x="705" y="132" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1B365D">Valid Key</text>
+
+  <!-- 3.0 -> 4.0 -->
+  <line x1="827" y1="187" x2="827" y2="250" stroke="#1B365D" stroke-width="1.7" marker-end="url(#arrow)"/>
+  <text x="790" y="222" text-anchor="end" font-size="9.5" font-weight="600" fill="#1B365D">Within Quota</text>
+
+  <!-- 4.0 <-> Upstream -->
+  <line x1="915" y1="280" x2="975" y2="280" stroke="#1B365D" stroke-width="1.7" marker-end="url(#arrow)"/>
+  <text x="945" y="271" text-anchor="middle" font-size="9" font-weight="600" fill="#1B365D">Forward</text>
+  <line x1="975" y1="308" x2="915" y2="308" stroke="#1B365D" stroke-width="1.7" marker-end="url(#arrow)"/>
+  <text x="945" y="324" text-anchor="middle" font-size="9" fill="#475569">Response</text>
+
+  <!-- 4.0 back to Consumer (Response path along top, clear of labels) -->
+  <path d="M 915 262 L 945 262 L 945 72 L 103 72 L 103 110" fill="none" stroke="#15803D" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arrow)"/>
+  <text x="530" y="66" text-anchor="middle" font-size="10" font-weight="600" fill="#15803D">API Response + Rate-Limit Headers (or 401/403/429 Rejection)</text>
+
+  <!-- Process interactions with D1 Redis -->
+  <path d="M 380 187 L 380 335 L 490 335" fill="none" stroke="#9A3412" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <text x="434" y="327" text-anchor="middle" font-size="9" fill="#9A3412">Blocklist Check</text>
+
+  <line x1="582" y1="187" x2="582" y2="320" stroke="#9A3412" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <text x="625" y="254" text-anchor="middle" font-size="9" fill="#9A3412">Key Lookup / Strikes</text>
+
+  <path d="M 740 172 L 708 172 L 708 338 L 675 338" fill="none" stroke="#9A3412" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <text x="708" y="360" text-anchor="middle" font-size="9" fill="#9A3412">Lua Eval</text>
+
+  <!-- Process interactions with D2 Config DB -->
+  <line x1="337" y1="187" x2="337" y2="390" stroke="#0369A1" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <text x="292" y="288" text-anchor="middle" font-size="9" fill="#0369A1">Read Rules</text>
+
+  <line x1="342" y1="535" x2="342" y2="440" stroke="#0369A1" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+  <text x="295" y="488" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0369A1">Write Config</text>
+
+  <!-- 5.0 syncs D1 Redis -->
+  <path d="M 435 552 L 508 552 L 508 370" fill="none" stroke="#9A3412" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arrow-muted)"/>
+  <text x="470" y="476" text-anchor="middle" font-size="9" fill="#9A3412">Cache Sync</text>
+
+  <!-- Admin <-> 5.0 & 6.0 -->
+  <line x1="178" y1="572" x2="250" y2="572" stroke="#1B365D" stroke-width="1.7" marker-end="url(#arrow)"/>
+  <text x="214" y="563" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1B365D">Rule Edits</text>
+
+  <path d="M 520 612 L 455 612 L 455 655 L 103 655 L 103 619" fill="none" stroke="#1B365D" stroke-width="1.7" marker-end="url(#arrow)"/>
+  <text x="305" y="672" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1B365D">Dashboard Metrics, Security Alerts &amp; Audit Reports</text>
+
+  <!-- Events from 1.0/2.0/3.0/4.0 -> 6.0 -->
+  <path d="M 827 342 L 827 465 L 612 465 L 612 535" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+  <rect x="572" y="446" width="300" height="16" fill="#FFFFFF"/>
+  <text x="722" y="458" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">Security Events (Blocked / Suspicious / Allowed Telemetry)</text>
+
+  <!-- 6.0 <-> D3 -->
+  <line x1="705" y1="581" x2="740" y2="581" stroke="#0369A1" stroke-width="1.6" marker-end="url(#arrow-muted)"/>
+
+  <!-- Caption -->
+  <rect x="30" y="704" width="1100" height="36" rx="4" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="580" y="727" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">Figure 8.3: Level 1 Data Flow Diagram illustrating Processes (1.0–6.0) and Data Stores (D1–D3)</text>
+</svg>
