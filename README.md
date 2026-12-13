@@ -85,7 +85,8 @@ mvn test
 
 ## Option 2: View & Test Online (Live Website)
 
-- **Live Web Console (GitHub Pages):** https://himanshuanand2006.github.io/API-SHIELD-PRO/ *(automatically deployed from `main` by `.github/workflows/ci-and-pages.yml`)*
+- **Live Web Console (Vercel):** https://api-shield-pro-himanshu-5856.vercel.app
+- **Live Web Console (GitHub Pages):** https://himanshuanand2006.github.io/API-SHIELD-PRO/ *(deployed from `main` by `.github/workflows/ci-and-pages.yml` when GitHub Pages is enabled)*
 
 ### What You Can Test on the Live Website
 - **Live Gateway Traffic Tester:** Send normal requests (`200 OK`), burst traffic (`25x` to trigger `429 Too Many Requests`), and simulated brute-force probes (`12x` invalid keys to trigger `403 Forbidden` auto-ban), or click **Reset Demo State**.
@@ -103,7 +104,7 @@ mvn test
 ```text
 .
 ├── backend/              # Java 21 + Spring Boot 3.3 + Spring Cloud Gateway + Flyway + Redis Lua + JUnit 5 tests
-├── frontend/             # React 18 + TypeScript + Tailwind CSS Control Plane + Nginx proxy
+├── frontend/             # React 18 + TypeScript + Tailwind CSS Control Plane + Nginx & Vercel config
 ├── upstream-mock/        # Lightweight Java 21 mock e-commerce backend service
 ├── local-runtime/        # Zero-dependency JDK-only runtime & automated HTTP test suite
 ├── scripts/              # Windows .cmd and .ps1 helper scripts
@@ -111,7 +112,6 @@ mvn test
 ├── .github/workflows/    # GitHub Actions CI (Maven + Local tests + Frontend build + GitHub Pages deploy)
 ├── docker-compose.yml    # Full 5-service containerized deployment definition
 ├── render.yaml           # Render Blueprint configuration for optional cloud deployment
-├── vercel.json           # Vercel SPA deployment configuration for frontend/
 ├── API_Shield_Pro_Project_Report.pdf
 ├── API_Shield_Pro_Project_Report.docx
 ├── LICENSE
