@@ -116,7 +116,7 @@ export const api = {
 
   checkHealth: async (): Promise<{ connected: boolean; detail?: string }> => {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 4000);
+    const timer = window.setTimeout(() => controller.abort(), 12000);
     try {
       const res = await fetch(`${API_ROOT}/actuator/health`, {
         method: 'GET',
