@@ -1,18 +1,14 @@
-name: CI and Deploy Frontend to GitHub Pages
+name: CI Pipeline
 
 on:
   push:
+    branches: [main, master]
+  pull_request:
     branches: [main, master]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   test-and-build:
@@ -28,11 +24,11 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Run Spring Boot Gateway JUnit 5 tests
+      - name: Build Java backend and run unit tests
         working-directory: backend
-        run: mvn -B test
+        run: mvn -B clean test package -Dmaven.test.skip=false
 
-      - name: Run local-runtime integration tests
+      - name: Run local-runtime standalone tests
         run: |
           mkdir -p local-runtime/out
           find local-runtime/src local-runtime/test -name "*.java" > local-runtime/out/sources.txt
@@ -43,26 +39,85 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: Install and build frontend
+      - name: Install frontend dependencies
         working-directory: frontend
-        run: |
-          npm install
-          npm run build
+        run: npm ci --no-audit --no-fund
 
-      - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: frontend/dist
+      - name: Run frontend Vitest suite
+        working-directory: frontend
+        run: npm run test:coverage
 
-  deploy-pages:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    needs: test-and-build
+      - name: Run TypeScript type check
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Build Vite production bundle
+        working-directory: frontend
+        run: npm run build
+
+  backend-integration:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: apishield_ci
+          POSTGRES_USER: apishield_ci
+          POSTGRES_PASSWORD: ci_ephemeral_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U apishield_ci -d apishield_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7.2-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Start Mock Upstream server
+        run: |
+          mkdir -p /tmp/upstream-mock
+          javac -encoding UTF-8 -d /tmp/upstream-mock upstream-mock/MockEcommerceServer.java
+          nohup java -cp /tmp/upstream-mock MockEcommerceServer > /tmp/upstream.log 2>&1 &
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8081/health > /dev/null; then
+              echo "Mock upstream is UP"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/upstream.log
+          exit 1
+
+      - name: Run Complete Maven Lifecycle and Integration Tests (PostgreSQL + Flyway + Redis + Gateway)
+        working-directory: backend
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/apishield_ci
+          SPRING_DATASOURCE_USERNAME: apishield_ci
+          SPRING_DATASOURCE_PASSWORD: ci_ephemeral_password
+          SPRING_DATA_REDIS_HOST: 127.0.0.1
+          SPRING_DATA_REDIS_PORT: 6379
+          SPRING_DATA_REDIS_DATABASE: 1
+          APISHIELD_UPSTREAM_BASE_URL: http://127.0.0.1:8081
+        run: mvn -B clean verify

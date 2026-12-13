@@ -1,89 +1,167 @@
 import type {
   ApiKeySummary,
   AlgorithmType,
+  AuthVerifyResponse,
+  GatewayTrafficResult,
   IpRule,
   IssuedKeyResponse,
   OverviewResponse,
   RateLimitPolicy,
   SecurityEvent,
 } from '../types/api';
-import { demoSimulator } from './demoSimulator';
 
 const API_ROOT = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ?? '';
-const BASE = `${API_ROOT}/api/v1/admin`;
+const ADMIN_BASE = `${API_ROOT}/api/v1/admin`;
 
-export type RuntimeMode = 'live' | 'sandbox';
+export class ApiError extends Error {
+  readonly status: number;
+  readonly details?: string[];
 
-let currentMode: RuntimeMode = 'live';
-const listeners = new Set<(mode: RuntimeMode) => void>();
-
-function setRuntimeMode(mode: RuntimeMode) {
-  if (currentMode !== mode) {
-    currentMode = mode;
-    listeners.forEach((fn) => fn(mode));
+  constructor(status: number, message: string, details?: string[]) {
+    super(message);
+    this.status = status;
+    this.details = details;
   }
 }
 
-async function withFallback<T>(remoteCall: () => Promise<T>, fallbackCall: () => T): Promise<T> {
-  if (currentMode === 'sandbox') {
-    return fallbackCall();
+let inMemoryAdminToken: string | null = null;
+const unauthorizedListeners = new Set<() => void>();
+
+function notifyUnauthorized() {
+  inMemoryAdminToken = null;
+  unauthorizedListeners.forEach((fn) => fn());
+}
+
+async function parseErrorResponse(res: Response): Promise<ApiError> {
+  const contentType = res.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    try {
+      const payload = (await res.json()) as { error?: string; message?: string; details?: string[] };
+      const detailText = payload.details?.length ? ` (${payload.details.join(', ')})` : '';
+      const msg = (payload.error || payload.message || `Request failed with HTTP ${res.status}`) + detailText;
+      return new ApiError(res.status, msg, payload.details);
+    } catch {
+      return new ApiError(res.status, `Request failed with HTTP ${res.status}`);
+    }
   }
+  return new ApiError(
+    res.status,
+    res.status === 404
+      ? 'Backend API endpoint not found (HTTP 404). Verify VITE_API_BASE_URL or server routing.'
+      : `Backend returned HTTP ${res.status}.`,
+  );
+}
+
+async function requestAdminJson<T>(path: string, init?: RequestInit, overrideToken?: string): Promise<T> {
+  const token = overrideToken ?? inMemoryAdminToken;
+  if (!token) {
+    throw new ApiError(401, 'Admin authentication required.');
+  }
+
+  let res: Response;
   try {
-    const res = await remoteCall();
-    setRuntimeMode('live');
-    return res;
+    res = await fetch(`${ADMIN_BASE}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Token': token,
+        ...(init?.headers ?? {}),
+      },
+    });
   } catch {
-    setRuntimeMode('sandbox');
-    return fallbackCall();
+    throw new ApiError(0, 'Unable to reach Java backend. Check that the server is running and CORS/VITE_API_BASE_URL are configured.');
   }
-}
 
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    ...init,
-  });
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+  if (res.status === 401) {
+    if (!overrideToken) {
+      notifyUnauthorized();
+    }
+    throw await parseErrorResponse(res);
   }
+
+  if (!res.ok) {
+    throw await parseErrorResponse(res);
+  }
+
   if (res.status === 204) {
     return undefined as T;
   }
+
   const contentType = res.headers.get('content-type') ?? '';
   if (!contentType.includes('application/json')) {
-    throw new Error('Non-JSON response from static host');
+    throw new ApiError(
+      502,
+      'Received non-JSON response instead of backend API data. Verify VITE_API_BASE_URL points to the Java gateway.',
+    );
   }
+
   return res.json() as Promise<T>;
 }
 
 export const api = {
-  getMode: (): RuntimeMode => currentMode,
-  subscribeMode: (fn: (mode: RuntimeMode) => void): (() => void) => {
-    listeners.add(fn);
+  getApiBaseDisplay: (): string => API_ROOT || 'Same-origin proxy (/api)',
+
+  hasAdminToken: (): boolean => Boolean(inMemoryAdminToken),
+
+  clearAdminToken: (): void => {
+    inMemoryAdminToken = null;
+  },
+
+  subscribeUnauthorized: (fn: () => void): (() => void) => {
+    unauthorizedListeners.add(fn);
     return () => {
-      listeners.delete(fn);
+      unauthorizedListeners.delete(fn);
     };
   },
-  retryLiveBackend: async (): Promise<boolean> => {
+
+  checkHealth: async (): Promise<{ connected: boolean; detail?: string }> => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 4000);
     try {
-      await requestJson<OverviewResponse>(`${BASE}/overview`);
-      setRuntimeMode('live');
-      return true;
-    } catch {
-      setRuntimeMode('sandbox');
-      return false;
+      const res = await fetch(`${API_ROOT}/actuator/health`, {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        return { connected: false, detail: `Health check returned HTTP ${res.status}` };
+      }
+      const contentType = res.headers.get('content-type') ?? '';
+      if (!contentType.includes('json')) {
+        return { connected: false, detail: 'Health endpoint returned HTML instead of JSON' };
+      }
+      const data = (await res.json()) as { status?: string };
+      if (data.status === 'UP') {
+        return { connected: true };
+      }
+      return { connected: false, detail: `Backend status: ${data.status ?? 'UNKNOWN'}` };
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return { connected: false, detail: 'Backend health check timed out' };
+      }
+      return { connected: false, detail: 'Backend unreachable' };
+    } finally {
+      window.clearTimeout(timer);
     }
   },
-  getOverview: () =>
-    withFallback(
-      () => requestJson<OverviewResponse>(`${BASE}/overview`),
-      () => demoSimulator.getOverview(),
-    ),
-  listPolicies: () =>
-    withFallback(
-      () => requestJson<RateLimitPolicy[]>(`${BASE}/policies`),
-      () => demoSimulator.listPolicies(),
-    ),
+
+  verifyAndLoginAdmin: async (token: string): Promise<AuthVerifyResponse> => {
+    const trimmed = token.trim();
+    if (!trimmed) {
+      throw new ApiError(400, 'Please enter an Admin Token.');
+    }
+    const res = await requestAdminJson<AuthVerifyResponse>('/auth/verify', { method: 'GET' }, trimmed);
+    if (!res.authenticated) {
+      throw new ApiError(401, 'Admin authentication failed.');
+    }
+    inMemoryAdminToken = trimmed;
+    return res;
+  },
+
+  getOverview: () => requestAdminJson<OverviewResponse>('/overview'),
+
+  listPolicies: () => requestAdminJson<RateLimitPolicy[]>('/policies'),
+
   createPolicy: (payload: {
     policyName: string;
     algorithm: AlgorithmType;
@@ -92,83 +170,71 @@ export const api = {
     burstCapacity: number;
     refillRate: number;
   }) =>
-    withFallback(
-      () =>
-        requestJson<RateLimitPolicy>(`${BASE}/policies`, {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        }),
-      () => demoSimulator.createPolicy(payload),
-    ),
-  listKeys: () =>
-    withFallback(
-      () => requestJson<ApiKeySummary[]>(`${BASE}/keys`),
-      () => demoSimulator.listKeys(),
-    ),
+    requestAdminJson<RateLimitPolicy>('/policies', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  listKeys: () => requestAdminJson<ApiKeySummary[]>('/keys'),
+
   issueKey: (payload: { clientName: string; policyId: string }) =>
-    withFallback(
-      () =>
-        requestJson<IssuedKeyResponse>(`${BASE}/keys`, {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        }),
-      () => demoSimulator.issueKey(payload),
-    ),
+    requestAdminJson<IssuedKeyResponse>('/keys', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   revokeKey: (keyId: string) =>
-    withFallback(
-      () => requestJson<void>(`${BASE}/keys/${keyId}`, { method: 'DELETE' }),
-      () => demoSimulator.revokeKey(keyId),
-    ),
-  listIpRules: () =>
-    withFallback(
-      () => requestJson<IpRule[]>(`${BASE}/ip-rules`),
-      () => demoSimulator.listIpRules(),
-    ),
+    requestAdminJson<void>(`/keys/${encodeURIComponent(keyId)}`, { method: 'DELETE' }),
+
+  listIpRules: () => requestAdminJson<IpRule[]>('/ip-rules'),
+
   addIpRule: (payload: { cidrOrIp: string; ruleType: 'ALLOW' | 'BLOCK'; reason: string }) =>
-    withFallback(
-      () =>
-        requestJson<IpRule>(`${BASE}/ip-rules`, {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        }),
-      () => demoSimulator.addIpRule(payload),
-    ),
+    requestAdminJson<IpRule>('/ip-rules', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   deleteIpRule: (ruleId: string) =>
-    withFallback(
-      () => requestJson<void>(`${BASE}/ip-rules/${ruleId}`, { method: 'DELETE' }),
-      () => demoSimulator.deleteIpRule(ruleId),
-    ),
-  listEvents: () =>
-    withFallback(
-      () => requestJson<SecurityEvent[]>(`${BASE}/events`),
-      () => demoSimulator.listEvents(),
-    ),
+    requestAdminJson<void>(`/ip-rules/${encodeURIComponent(ruleId)}`, { method: 'DELETE' }),
+
+  listEvents: () => requestAdminJson<SecurityEvent[]>('/events'),
+
   resetDemo: () =>
-    withFallback(
-      () => requestJson<{ reset: boolean; clearedKeys: number }>(`${BASE}/reset-demo`, { method: 'POST' }),
-      () => demoSimulator.resetDemo(),
-    ),
-  sendGatewayTraffic: async (path: string, apiKey: string): Promise<{ status: number; rem: string | null; body: string }> => {
-    if (currentMode === 'sandbox') {
-      return demoSimulator.sendTraffic(path, apiKey);
-    }
+    requestAdminJson<{ reset: boolean; clearedKeys: number }>('/reset-demo', {
+      method: 'POST',
+    }),
+
+  sendGatewayTraffic: async (path: string, apiKey: string): Promise<GatewayTrafficResult> => {
+    let res: Response;
     try {
-      const res = await fetch(`${API_ROOT}${path}`, {
-        headers: apiKey ? { 'X-API-Key': apiKey } : {},
-      });
-      const contentType = res.headers.get('content-type') ?? '';
-      if (res.status === 404 && !contentType.includes('application/json')) {
-        setRuntimeMode('sandbox');
-        return demoSimulator.sendTraffic(path, apiKey);
+      const headers: Record<string, string> = {};
+      if (apiKey.trim()) {
+        headers['X-API-Key'] = apiKey.trim();
       }
-      return {
-        status: res.status,
-        rem: res.headers.get('X-RateLimit-Remaining'),
-        body: await res.text(),
-      };
+      res = await fetch(`${API_ROOT}${path}`, {
+        method: 'GET',
+        cache: 'no-store',
+        headers,
+      });
     } catch {
-      setRuntimeMode('sandbox');
-      return demoSimulator.sendTraffic(path, apiKey);
+      throw new ApiError(0, 'Failed to reach gateway endpoint. Check backend availability and CORS configuration.');
     }
+
+    const contentType = res.headers.get('content-type');
+    const body = await res.text();
+    if (contentType && contentType.includes('text/html') && body.includes('<div id="root">')) {
+      throw new ApiError(
+        502,
+        'Request hit frontend static HTML instead of the Java gateway. Check VITE_API_BASE_URL or Nginx proxy configuration.',
+      );
+    }
+
+    return {
+      status: res.status,
+      remainingTokens: res.headers.get('X-RateLimit-Remaining'),
+      retryAfter: res.headers.get('Retry-After'),
+      contentType,
+      body,
+    };
   },
 };

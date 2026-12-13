@@ -1,119 +1,205 @@
 # API Shield Pro — Intelligent API Gateway & Distributed Traffic Protection Platform
 
-**API Shield Pro** is an API Gateway and distributed traffic-protection platform built with **Java 21, Spring Boot 3.3, Spring Cloud Gateway, Spring Security, Redis (Lua atomic rate limiting), PostgreSQL (Flyway), React 18, TypeScript, Tailwind CSS, and Docker Compose**.
+**API Shield Pro** is a full-stack API Gateway and distributed traffic-protection platform designed as a B.Tech minor project and portfolio system. It demonstrates how modern backend systems protect APIs against unauthorized access, traffic spikes, brute-force probes, and abusive IP addresses.
 
-It demonstrates API request monitoring, Token Bucket and Sliding Window rate limiting, SHA-256 API key authentication, CIDR/IP allow-and-block rules, brute-force temporary IP bans, security audit logging, and real-time analytics.
+---
+
+## Architecture Overview
+
+```text
++--------------------+      HTTP / CORS       +----------------------------------+
+|   React Frontend   | ---------------------> |     Spring Cloud Gateway (8080)  |
+|   (Vite + React)   |   X-Admin-Token /      |   Spring Boot 3.3 + WebFlux      |
+|   Port 5173 (Nginx)|   X-API-Key            +---------+--------------+---------+
++--------------------+                                  |              |
+                                           Lua Scripts  |              | JPA + Flyway
+                                                        v              v
+                                              +---------------+  +---------------+
+                                              |  Redis 7.2    |  | PostgreSQL 16 |
+                                              |  Rate Limits  |  | Policies/Keys |
+                                              |  Key Cache    |  | IP Rules/Logs |
+                                              |  Temp IP Bans |  +---------------+
+                                              +---------------+
+                                                        |
+                                                        v (Allowed Requests)
+                                              +---------------+
+                                              | Upstream Mock |
+                                              | Java 21 (8081)|
+                                              +---------------+
+```
+
+**Request Processing Flow:**
+1. Incoming requests enter **Spring Cloud Gateway** (`IpAndSecurityGlobalFilter`).
+2. **CORS preflights (`OPTIONS`)** pass through cleanly with exposed rate-limit headers (`X-RateLimit-Remaining`, `Retry-After`).
+3. **Admin Control Plane (`/api/v1/admin/**`)** requires `X-Admin-Token` authentication verified via `AdminTokenWebFilter`.
+4. **Consumer API Routes (`/api/products/**`, `/api/orders/**`, `/api/payments/**`, `/api/auth/**`)** pass through:
+   - IP Allow/Block check (CIDR rules in PostgreSQL + temporary brute-force bans in Redis) -> `403 Forbidden` if blocked.
+   - SHA-256 `X-API-Key` validation (Redis cache -> PostgreSQL fallback + failure counter for brute-force auto-ban) -> `401 Unauthorized` if invalid/missing.
+   - Atomic Redis Lua rate limiter (`TOKEN_BUCKET` or `SLIDING_WINDOW`) -> `429 Too Many Requests` if exceeded.
+   - Upstream proxy forwarding -> `200 OK` from the mock e-commerce service, with audit events and request logs persisted to PostgreSQL.
+
+---
+
+## Technologies Used
+
+- **Backend & Gateway:** Java 21, Spring Boot 3.3.5, Spring Cloud Gateway, Spring Security (Reactive WebFlux)
+- **Database & Migrations:** PostgreSQL 16, Spring Data JPA, Flyway (`V1__init_schema.sql`, `V2__add_auth_route.sql`)
+- **Distributed Cache & Rate Limiting:** Redis 7.2 with atomic Lua scripts (`token_bucket.lua`, `sliding_window.lua`)
+- **Frontend:** React 18, TypeScript, Vite 5, Tailwind CSS, Nginx
+- **Containerization & Testing:** Docker, Docker Compose, JUnit 5, Mockito, WebTestClient
 
 ---
 
 ## Choose How You Want to Use This Project
 
-1. **[Option 1: Clone / Download & Run Locally](#option-1-clone--download--run-locally)** — Run the full Docker Compose stack (`Spring Cloud Gateway + Redis + PostgreSQL + React + Upstream Mock`) or the zero-dependency JDK runtime on your machine.
-2. **[Option 2: View & Test Online (Live Website)](#option-2-view--test-online-live-website)** — Open the deployed web console directly in your browser without installing anything.
+1. **[Option 1: Clone / Download & Run Locally](#option-1-clone--download--run-locally)** — Run the complete full-stack system locally with Docker Compose.
+2. **[Option 2: View Live Frontend](#option-2-view-live-frontend)** — Open the hosted Vercel frontend URL (requires connecting `VITE_API_BASE_URL` to a live backend instance).
 
 ---
 
 ## Option 1: Clone / Download & Run Locally
 
-### Download or Clone the Repository
+### Local Installation & Prerequisites
 
-**Using Git:**
+- **Git** (or download ZIP from GitHub: **Code -> Download ZIP**)
+- **Docker Desktop** with Docker Compose v2 (on Windows, ensure **WSL 2** is enabled)
+
 ```bash
 git clone https://github.com/himanshuanand2006/API-SHIELD-PRO.git
 cd API-SHIELD-PRO
 ```
 
-**Or Download ZIP:**
-Click **Code -> Download ZIP** on GitHub, extract the archive, and open a terminal inside the extracted project folder.
+*(Optional)* Copy [.env.example](.env.example) to `.env` to customize environment variables before starting:
+
+```powershell
+Copy-Item .env.example .env
+```
 
 ---
 
-### Method A: Run Full Microservice Stack with Docker Compose (Recommended)
+### Admin Token Configuration
 
-Requires **Docker Desktop** (with WSL 2 enabled on Windows) or Docker Engine + Compose v2:
+All administrative endpoints (`/api/v1/admin/**`) require an administrator token set via the `APISHIELD_ADMIN_TOKEN` environment variable on the Java backend:
 
+- Set `APISHIELD_ADMIN_TOKEN` in your `.env` file (never commit `.env` to GitHub).
+- When using `docker-compose.yml` locally without a `.env` file, Docker Compose reads `${APISHIELD_ADMIN_TOKEN}` (check `docker-compose.yml` for the local development fallback variable).
+- The React frontend **never bundles or stores the token in `localStorage`**. You enter it in the **Administrator Sign In** screen, where it is verified against `GET /api/v1/admin/auth/verify` and kept strictly in browser memory until you click **Sign Out**.
+
+---
+
+### How to Start and Stop the Project (Docker Compose)
+
+**Start the entire 5-service stack (`postgres`, `redis`, `upstream-mock`, `gateway`, `frontend`):**
 ```bash
 docker compose up --build
 ```
+*(Or run in background detached mode: `docker compose up --build -d`)*
 
-Once all 5 containers report healthy (`apishield-postgres`, `apishield-redis`, `apishield-upstream`, `apishield-gateway`, `apishield-frontend`):
+Once all 5 containers report `(healthy)`:
 
 | Service | Local URL | Purpose |
 |---|---|---|
-| **React Control Plane Console** | http://localhost:5173 | Interactive dashboard, traffic tester, policies, API keys, IP rules, logs |
-| **Spring Cloud Gateway** | http://localhost:8080 | API gateway enforcing IP checks, `X-API-Key` auth, and Redis Lua limits |
-| **Gateway Health Check** | http://localhost:8080/actuator/health | Spring Boot Actuator health endpoint |
-| **Mock E-Commerce Upstream** | http://localhost:8081 | Simulated `/api/products`, `/api/orders`, `/api/payments`, `/api/auth` services |
-| **PostgreSQL 16** | `localhost:5432` | Persistent config & audit logs (`apishield` / `apishield_dev_pass`) |
-| **Redis 7.2** | `localhost:6379` | Distributed rate-limit counters, API key cache, temporary IP bans |
+| **React Control Plane Console** | http://localhost:5173 | Admin dashboard, policies, API keys, IP rules, audit logs, traffic tester |
+| **Spring Cloud Gateway** | http://localhost:8080 | API gateway enforcing IP checks, `X-API-Key`, and Redis Lua rate limits |
+| **Gateway Health Check** | http://localhost:8080/actuator/health | Spring Boot Actuator health endpoint (`{"status":"UP"}`) |
+| **Mock E-Commerce Upstream** | http://localhost:8081 | Upstream endpoints (`/api/products`, `/api/orders`, `/api/payments`, `/api/auth`) |
+| **PostgreSQL 16** | `localhost:5432` | Persistent database for policies, keys, IP rules, and audit logs |
+| **Redis 7.2** | `localhost:6379` | Distributed Token Bucket / Sliding Window state and temp IP bans |
 
-**Quick Gateway CLI Tests (`Demo API Key: asp_live_demo_ecommerce_key_2026`):**
+**Stop containers while keeping your database & Redis data:**
 ```bash
-# Valid request -> 200 OK with X-RateLimit-Remaining header
-curl -i -H "X-API-Key: asp_live_demo_ecommerce_key_2026" http://localhost:8080/api/products
-
-# Missing/invalid key -> 401 Unauthorized
-curl -i http://localhost:8080/api/products
+docker compose stop
 ```
+*(Or remove containers while preserving volumes: `docker compose down`. **Avoid `docker compose down -v` unless you intentionally want to wipe all PostgreSQL and Redis data.**)*
 
 ---
 
-### Method B: Run Zero-Dependency Local Java Runtime (Windows, JDK 21+ Only)
+### How to Use the Dashboard
 
-No Docker, Maven, or Node.js required:
+1. Open http://localhost:5173 in your browser and verify the sidebar status indicator shows **Connected** (green dot from `/actuator/health`).
+2. Enter your configured `APISHIELD_ADMIN_TOKEN` on the **Administrator Sign In** screen and click **Sign In to Control Plane**.
+3. **Rate-Limit Policies:** View the seeded `standard-catalog` (`TOKEN_BUCKET`) and `checkout-strict` (`SLIDING_WINDOW`) policies, or create a custom policy.
+4. **API Keys:** Issue a new key for a client app and copy the generated `asp_live_*` key immediately (only its SHA-256 hash is stored in PostgreSQL). You can also revoke keys at any time.
+5. **Traffic Overview & Live Gateway Traffic Tester:**
+   - Paste your active `X-API-Key`, pick `/api/products`, `/api/orders`, `/api/payments`, or `/api/auth`, and click **Send Request** to see real `HTTP 200` responses and `X-RateLimit-Remaining` headers.
+   - Click **Test Invalid Key (401)** to verify rejection, **Send Burst (25x)** to trigger real `HTTP 429` throttling, or **Send Brute-Force (12x)** to trigger an automatic temporary IP ban (`HTTP 403`).
+   - Click **Reset Demo State** -> **Confirm Reset** to safely clear transient Redis rate-limit buckets and temporary IP bans.
+6. **IP Rules & Security Logs:** Add/delete CIDR or IP allow/block rules (`203.0.113.0/24`) and monitor real-time blocked/rate-limited events.
+
+---
+
+### Standalone Offline Fallback (JDK 21+ Only, No Docker)
+
+For systems without Docker, an independent single-process JDK demo server is included in `local-runtime/`:
 
 ```powershell
-# 1. Run automated unit & live HTTP integration tests (38 assertions)
 .\scripts\run-tests.cmd
-
-# 2. Start the standalone local server + embedded dashboard
 .\scripts\run-local.cmd
 ```
 
-Then open http://localhost:8080/ in your browser.
-
 ---
 
-### Run Backend Unit Tests Directly with Maven
+### How to Run Tests
 
+**Run the complete automated test suite with one command** (standalone JDK runtime tests, backend unit tests + JaCoCo, frontend Vitest + coverage + `tsc -b` + Vite build, PostgreSQL/Redis integration tests, and Playwright E2E browser tests):
+```powershell
+.\scripts\run-all-tests.cmd
+```
+*(Pass `-UnitOnly` to run offline/unit tests without Docker Compose integration/E2E: `.\scripts\run-all-tests.cmd -UnitOnly`.)*
+
+**Backend Maven Unit & Integration Tests (JUnit 5 + Mockito + JaCoCo):**
 ```bash
+# Via Docker (runs unit tests without needing local Maven installed)
 cd backend
-mvn test
+docker run --rm -v "${PWD}:/workspace" -w /workspace maven:3.9.9-eclipse-temurin-21-alpine mvn -B test
+
+# Or directly if Maven 3.9+ and JDK 21+ are installed locally
+mvn -B test
+```
+
+**Frontend Vitest Unit Tests, TypeScript Check & Production Build:**
+```bash
+cd frontend
+npm install
+npm run test:coverage
+npm run typecheck
+npm run build
+```
+
+**Playwright Browser End-to-End Tests (`e2e/` against running Docker Compose stack):**
+```bash
+cd e2e
+npm install
+npx playwright test
 ```
 
 ---
 
-## Option 2: View & Test Online (Live Website)
+## Option 2: View Live Frontend
 
-- **Live Web Console (Vercel):** https://api-shield-pro-iota.vercel.app
-- **Live Web Console (GitHub Pages):** https://himanshuanand2006.github.io/API-SHIELD-PRO/ *(deployed from `main` by `.github/workflows/ci-and-pages.yml` when GitHub Pages is enabled)*
+- **Hosted Frontend (Vercel):** https://api-shield-pro-iota.vercel.app
 
-### What You Can Test on the Live Website
-- **Live Gateway Traffic Tester:** Send normal requests (`200 OK`), burst traffic (`25x` to trigger `429 Too Many Requests`), and simulated brute-force probes (`12x` invalid keys to trigger `403 Forbidden` auto-ban), or click **Reset Demo State**.
-- **Rate-Limit Policies:** Create and inspect `TOKEN_BUCKET` and `SLIDING_WINDOW` policies.
-- **API Keys:** Issue new `asp_live_*` credentials and revoke existing keys.
-- **IP Allow / Block Rules:** Configure CIDR ranges (`203.0.113.0/24`) and host rules.
-- **Security Audit Events:** Inspect real-time security logs and telemetry metrics.
-
-> **Architecture Note on Static Hosting:** When hosted statically (e.g., GitHub Pages or Vercel) without `VITE_API_BASE_URL` pointing to a remote backend, the React console automatically switches into **Interactive Web Sandbox** mode so every dashboard feature works offline/client-side without requiring a paid cloud database or Redis cluster. When paired with Docker Compose or a hosted gateway (`VITE_API_BASE_URL`), it automatically switches to **Live Gateway Backend** mode.
+> **Note:** Phase 6 deployment instructions (hosting the Java backend + PostgreSQL + Redis and setting `VITE_API_BASE_URL` on Vercel) are documented separately once backend hosting is configured.
 
 ---
 
-## Project Structure & Academic Report Deliverables
+## Project Structure
 
 ```text
 .
-├── backend/              # Java 21 + Spring Boot 3.3 + Spring Cloud Gateway + Flyway + Redis Lua + JUnit 5 tests
-├── frontend/             # React 18 + TypeScript + Tailwind CSS Control Plane + Nginx & Vercel config
+├── backend/              # Java 21 + Spring Boot 3.3.5 + Spring Cloud Gateway + Flyway + Redis Lua + JUnit 5 tests
+├── frontend/             # React 18 + TypeScript + Tailwind CSS Control Plane + Vitest suite + Nginx proxy & Vercel config
+├── e2e/                  # Playwright end-to-end browser test suite
 ├── upstream-mock/        # Lightweight Java 21 mock e-commerce backend service
-├── local-runtime/        # Zero-dependency JDK-only runtime & automated HTTP test suite
-├── scripts/              # Windows .cmd and .ps1 helper scripts
-├── diagrams/             # High-resolution PNG & SVG architecture, DFD, ER, flowchart, and wireframe diagrams
-├── .github/workflows/    # GitHub Actions CI (Maven + Local tests + Frontend build + GitHub Pages deploy)
-├── docker-compose.yml    # Full 5-service containerized deployment definition
+├── local-runtime/        # Offline JDK-only fallback server & test suite
+├── scripts/              # Windows helper scripts
+├── diagrams/             # Architecture, DFD, ER, flowchart, and wireframe diagrams
+├── .github/workflows/    # GitHub Actions CI pipeline
+├── docker-compose.yml    # Full 5-service containerized local stack
 ├── render.yaml           # Render Blueprint configuration for optional cloud deployment
 ├── API_Shield_Pro_Project_Report.pdf
 ├── API_Shield_Pro_Project_Report.docx
+├── .env.example
 ├── LICENSE
 └── README.md
 ```

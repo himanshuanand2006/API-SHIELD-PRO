@@ -1,9 +1,12 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
   application:
     name: api-shield-pro
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.reactive.ReactiveUserDetailsServiceAutoConfiguration
   main:
     web-application-type: reactive
   datasource:
@@ -20,15 +23,23 @@ spring:
     locations: classpath:db/migration
   data:
     redis:
+      # Spring Boot also binds SPRING_DATA_REDIS_URL, SPRING_DATA_REDIS_USERNAME, and SPRING_DATA_REDIS_PASSWORD automatically when set
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
-      timeout: 2000ms
+      timeout: ${SPRING_DATA_REDIS_TIMEOUT:5000ms}
+      ssl:
+        enabled: ${SPRING_DATA_REDIS_SSL_ENABLED:false}
 
 apishield:
   upstream-base-url: ${APISHIELD_UPSTREAM_BASE_URL:http://localhost:8081}
-  admin-token: ${APISHIELD_ADMIN_TOKEN:change-me-admin-token}
-  brute-force-threshold: 10
-  temp-ban-minutes: 15
+  admin-token: ${APISHIELD_ADMIN_TOKEN:}
+  # Local dev keeps localhost/127.0.0.1 + Vercel UI; set APISHIELD_CORS_ORIGINS=https://api-shield-pro-iota.vercel.app in production
+  cors-allowed-origin-patterns: ${APISHIELD_CORS_ORIGINS:http://localhost:*,http://127.0.0.1:*,https://api-shield-pro-iota.vercel.app}
+  brute-force-threshold: ${APISHIELD_BRUTE_FORCE_THRESHOLD:10}
+  temp-ban-minutes: ${APISHIELD_TEMP_BAN_MINUTES:15}
+  demo-seed:
+    enabled: ${APISHIELD_DEMO_SEED_ENABLED:false}
+    api-key: ${APISHIELD_DEMO_API_KEY:}
 
 management:
   endpoints:

@@ -115,4 +115,35 @@ class IpAndSecurityGlobalFilterTest {
         assertEquals("19", exchange.getResponse().getHeaders().getFirst("X-RateLimit-Remaining"));
         verify(chain).filter(exchange);
     }
+
+    @Test
+    void missingApiKeyReturns401Unauthorized() {
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+            MockServerHttpRequest.get("/api/products")
+                .header("X-Forwarded-For", "192.0.2.30")
+                .build()
+        );
+        when(ipService.isBlocked("192.0.2.30")).thenReturn(Mono.just(false));
+        when(authService.validateApiKey(null, "192.0.2.30")).thenReturn(Mono.just(Optional.empty()));
+
+        StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
+
+        assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
+        verifyNoInteractions(rateLimiter, chain);
+    }
+
+    @Test
+    void optionsPreflightBypassesApiKeyAuthentication() {
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+            MockServerHttpRequest.options("/api/products")
+                .header("Origin", "https://api-shield-pro-iota.vercel.app")
+                .build()
+        );
+        when(chain.filter(exchange)).thenReturn(Mono.empty());
+
+        StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
+
+        verify(chain).filter(exchange);
+        verifyNoInteractions(ipService, authService, rateLimiter);
+    }
 }

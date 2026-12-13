@@ -7,4 +7,5 @@ import java.util.UUID;
 
 public interface RateLimitPolicyRepository extends JpaRepository<RateLimitPolicy, UUID> {
     Optional<RateLimitPolicy> findByPolicyName(String policyName);
+    long countByActiveTrue();
 }

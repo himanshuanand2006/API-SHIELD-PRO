@@ -25,6 +25,16 @@ services:
         sync: false
       - key: SPRING_DATA_REDIS_PORT
         value: "6379"
+      - key: SPRING_DATA_REDIS_USERNAME
+        value: "default"
+      - key: SPRING_DATA_REDIS_PASSWORD
+        sync: false
+      - key: SPRING_DATA_REDIS_SSL_ENABLED
+        value: "true"
+      - key: APISHIELD_CORS_ORIGINS
+        value: "https://api-shield-pro-iota.vercel.app"
+      - key: APISHIELD_DEMO_SEED_ENABLED
+        value: "false"
       - key: APISHIELD_UPSTREAM_BASE_URL
         sync: false
       - key: APISHIELD_ADMIN_TOKEN

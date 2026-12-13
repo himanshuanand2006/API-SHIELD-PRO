@@ -10,6 +10,7 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.core.io.buffer.DataBuffer;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -43,8 +44,10 @@ public class IpAndSecurityGlobalFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
-        // Control plane and actuator health endpoints bypass consumer API-key gateway throttling
-        if (path.startsWith("/api/v1/admin") || path.startsWith("/actuator")) {
+        // CORS preflight, control plane, and actuator health endpoints bypass consumer API-key gateway throttling
+        if (HttpMethod.OPTIONS.equals(request.getMethod())
+                || path.startsWith("/api/v1/admin")
+                || path.startsWith("/actuator")) {
             return chain.filter(exchange);
         }
 

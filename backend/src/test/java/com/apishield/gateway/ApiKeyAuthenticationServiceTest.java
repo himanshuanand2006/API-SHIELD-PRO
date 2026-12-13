@@ -122,4 +122,64 @@ class ApiKeyAuthenticationServiceTest {
             })
             .verifyComplete();
     }
+
+    @Test
+    void unknownRawApiKeyIsRejectedAndIncrementsFailureCounterWithTtl() {
+        String raw = "asp_live_unknown_key";
+        String hash = ApiKeyAuthenticationService.sha256Hex(raw);
+
+        when(valueOps.get("apishield:key:" + hash)).thenReturn(Mono.empty());
+        when(apiKeyRepository.findByKeyHash(hash)).thenReturn(Optional.empty());
+        when(valueOps.increment("apishield:authfail:198.51.100.88")).thenReturn(Mono.just(1L));
+        when(redisTemplate.expire("apishield:authfail:198.51.100.88", Duration.ofMinutes(5)))
+            .thenReturn(Mono.just(true));
+
+        StepVerifier.create(service.validateApiKey(raw, "198.51.100.88"))
+            .expectNext(Optional.empty())
+            .verifyComplete();
+
+        verify(redisTemplate).expire("apishield:authfail:198.51.100.88", Duration.ofMinutes(5));
+        verify(ipRestrictionService, never()).tempBlock(anyString(), any());
+    }
+
+    @Test
+    void revokedDatabaseKeyIsRejectedWithoutCaching() {
+        String raw = "asp_live_revoked_key";
+        String hash = ApiKeyAuthenticationService.sha256Hex(raw);
+
+        ApiKey revoked = new ApiKey();
+        revoked.setKeyId(UUID.randomUUID());
+        revoked.setKeyHash(hash);
+        revoked.setStatus("REVOKED");
+
+        when(valueOps.get("apishield:key:" + hash)).thenReturn(Mono.empty());
+        when(apiKeyRepository.findByKeyHash(hash)).thenReturn(Optional.of(revoked));
+        when(valueOps.increment("apishield:authfail:198.51.100.90")).thenReturn(Mono.just(2L));
+
+        StepVerifier.create(service.validateApiKey(raw, "198.51.100.90"))
+            .expectNext(Optional.empty())
+            .verifyComplete();
+
+        verify(valueOps, never()).set(eq("apishield:key:" + hash), anyString(), any());
+    }
+
+    @Test
+    void expiredCachedKeyIsRejectedAndCacheInvalidationDeletesKey() {
+        String raw = "asp_live_expired_key";
+        String hash = ApiKeyAuthenticationService.sha256Hex(raw);
+        ApiKeyDetails expired = new ApiKeyDetails(
+            UUID.randomUUID(), "asp_live_exp", "Expired Client",
+            "TOKEN_BUCKET", 60, 60, 20, 5.0, true, Instant.now().minusSeconds(60)
+        );
+        when(valueOps.get("apishield:key:" + hash)).thenReturn(Mono.just(expired.serialize()));
+        when(valueOps.increment("apishield:authfail:198.51.100.91")).thenReturn(Mono.just(2L));
+
+        StepVerifier.create(service.validateApiKey(raw, "198.51.100.91"))
+            .expectNext(Optional.empty())
+            .verifyComplete();
+
+        when(redisTemplate.delete("apishield:key:" + hash)).thenReturn(Mono.just(1L));
+        StepVerifier.create(service.invalidateCacheByHash(hash)).verifyComplete();
+        verify(redisTemplate).delete("apishield:key:" + hash);
+    }
 }

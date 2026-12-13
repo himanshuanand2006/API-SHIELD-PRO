@@ -2,6 +2,10 @@ target/
 node_modules/
 dist/
 out/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
 *.class
 build/
 .env

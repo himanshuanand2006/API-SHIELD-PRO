@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface RequestLogRepository extends JpaRepository<RequestLog, Long> {
     List<RequestLog> findTop100ByOrderByLoggedAtDesc();
+    long countByRateDecisionIgnoreCase(String rateDecision);
 }

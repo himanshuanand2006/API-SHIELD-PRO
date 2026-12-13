@@ -78,4 +78,21 @@ class IpRestrictionServiceTest {
 
         assertFalse(service.evaluateRules("198.51.100.8", List.of(expired)));
     }
+
+    @Test
+    void nonBlockedAndBlankIpsAreNotBlockedAndMalformedCidrDoesNotThrow() {
+        when(redisTemplate.hasKey("apishield:ipblock:192.0.2.50")).thenReturn(Mono.just(false));
+        when(ipRuleRepository.findAll()).thenReturn(List.of());
+
+        StepVerifier.create(service.isBlocked("192.0.2.50"))
+            .expectNext(false)
+            .verifyComplete();
+
+        StepVerifier.create(service.isBlocked("   "))
+            .expectNext(false)
+            .verifyComplete();
+
+        assertFalse(IpRestrictionService.matchesCidrOrIp("192.0.2.50", "not-a-valid-cidr/99"));
+        assertFalse(IpRestrictionService.matchesCidrOrIp(null, "10.0.0.0/8"));
+    }
 }

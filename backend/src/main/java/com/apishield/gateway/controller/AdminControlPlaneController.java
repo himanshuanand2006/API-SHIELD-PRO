@@ -3,11 +3,14 @@ package com.apishield.gateway.controller;
 import com.apishield.gateway.model.*;
 import com.apishield.gateway.service.PolicyManagementService;
 import com.apishield.gateway.service.PolicyManagementService.IssuedKeyResponse;
+import com.apishield.gateway.service.PolicyManagementService.OverviewStats;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
@@ -27,9 +30,18 @@ public class AdminControlPlaneController {
         this.redisTemplate = redisTemplate;
     }
 
+    @GetMapping("/auth/verify")
+    public Map<String, Object> verifyAuth() {
+        return Map.of("authenticated", true, "role", "ADMIN");
+    }
+
     @PostMapping("/reset-demo")
     public Mono<Map<String, Object>> resetDemoState() {
-        return redisTemplate.keys("apishield:*")
+        ScanOptions options = ScanOptions.scanOptions()
+            .match("apishield:*")
+            .count(200)
+            .build();
+        return redisTemplate.scan(options)
             .filter(key -> key.startsWith("apishield:ipblock:")
                 || key.startsWith("apishield:authfail:")
                 || key.startsWith("apishield:rl:"))
@@ -42,19 +54,15 @@ public class AdminControlPlaneController {
 
     @GetMapping("/overview")
     public Map<String, Object> getOverview() {
-        List<RequestLog> logs = service.recentRequestLogs();
-        List<SecurityEvent> events = service.recentSecurityEvents();
-        long allowed = logs.stream().filter(l -> "ALLOW".equalsIgnoreCase(l.getRateDecision())).count();
-        long blocked = events.size();
-        long activeKeys = service.listApiKeys().stream().filter(k -> "ACTIVE".equalsIgnoreCase(k.getStatus())).count();
+        OverviewStats stats = service.getOverviewStats();
         return Map.of(
-            "totalRequests", logs.size() + blocked,
-            "allowedRequests", allowed,
-            "blockedRequests", blocked,
-            "activeApiKeys", activeKeys,
-            "activePolicies", service.listPolicies().size(),
-            "recentEvents", events,
-            "recentLogs", logs
+            "totalRequests", stats.totalRequests(),
+            "allowedRequests", stats.allowedRequests(),
+            "blockedRequests", stats.blockedRequests(),
+            "activeApiKeys", stats.activeApiKeys(),
+            "activePolicies", stats.activePolicies(),
+            "recentEvents", stats.recentEvents(),
+            "recentLogs", stats.recentLogs()
         );
     }
 
@@ -130,7 +138,7 @@ public class AdminControlPlaneController {
         @Min(1) int maxRequests,
         @Min(1) int windowSeconds,
         @Min(1) int burstCapacity,
-        @Min(1) double refillRate
+        @DecimalMin("0.1") double refillRate
     ) {}
 
     public record IssueKeyRequest(

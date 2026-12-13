@@ -68,3 +68,18 @@ export interface OverviewResponse {
   recentEvents: SecurityEvent[];
   recentLogs: RequestLog[];
 }
+
+export interface AuthVerifyResponse {
+  authenticated: boolean;
+  role: string;
+}
+
+export interface GatewayTrafficResult {
+  status: number;
+  remainingTokens: string | null;
+  retryAfter: string | null;
+  contentType: string | null;
+  body: string;
+}
+
+export type BackendConnectionState = 'checking' | 'connected' | 'disconnected';
