@@ -85,7 +85,7 @@ mvn test
 
 ## Option 2: View & Test Online (Live Website)
 
-- **Live Web Console (Vercel):** https://api-shield-pro-himanshu-5856.vercel.app
+- **Live Web Console (Vercel):** https://api-shield-pro-iota.vercel.app
 - **Live Web Console (GitHub Pages):** https://himanshuanand2006.github.io/API-SHIELD-PRO/ *(deployed from `main` by `.github/workflows/ci-and-pages.yml` when GitHub Pages is enabled)*
 
 ### What You Can Test on the Live Website
